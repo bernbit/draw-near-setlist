@@ -237,11 +237,13 @@ html:not([data-site=pages]) .acct{display:none!important}
 #pw-err{min-height:1.4em;margin:8px 0 0;font-size:14px;font-weight:600;color:#e0a000}
 #pw-dlg .acts button.go{background:#ff4f14;border-color:#ff4f14}
 .lsn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:14px 0 2px}
+.lsn .seg .pr svg{color:#ff9f43}
 .lsn .seg{background:var(--cell)}
 .lsn .seg button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 18px;color:var(--ink)}
 .lsn .seg svg{width:18px;height:18px;flex:none}
 .lsn .seg .v svg{color:#ff0033}.lsn .seg .a svg{color:#1db954}.lsn .seg .am svg{color:#fa2d48}
 .lsn .seg button[aria-pressed=true] svg{color:#fff}
+@media(max-width:420px){.lsn .seg button{padding:0 11px;gap:5px}.lsn .seg svg{width:16px;height:16px}}
 .lsn small{font-size:13px;color:var(--mute)}
 .splogin{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:light-dark(#e9f8ef,#12301f);color:var(--ink);font-size:14px}
 .splogin p{margin:0;flex:1 1 220px}
@@ -266,6 +268,21 @@ html:not([data-site=pages]) .acct{display:none!important}
 .media-row .inp input{padding-right:98px}
 .media-row .inp:has(.eye2[aria-pressed=false]) input{color:var(--mute);text-decoration:line-through}
 .loff{font-size:13px;font-weight:600;color:var(--mute)}
+.au-ed{display:grid;gap:6px;margin-top:4px}
+.au-ed .lbl{font-size:14px;font-weight:700}
+.au-ed .lbl small{font-weight:600;color:var(--mute)}
+.audrop{display:flex;align-items:center;gap:12px;padding:14px;border:2px dashed var(--rule);border-radius:14px;cursor:pointer}
+.audrop:hover,.audrop:focus-visible,.audrop.over{border-color:var(--or);background:color-mix(in srgb,var(--or) 8%,transparent)}
+.audrop svg{width:26px;height:26px;flex:none;color:var(--or)}
+.audrop b{display:block;font-size:15px}
+.audrop small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.aufile{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;border-radius:12px;background:var(--ground)}
+.aufile svg{width:20px;height:20px;color:var(--or);flex:none}
+.aufile .aun{flex:1 1 160px;font-weight:700;overflow-wrap:anywhere}
+.aufile .aun small{display:block;font-weight:600;color:var(--mute)}
+.aufile progress{flex:1 1 120px;height:8px;accent-color:#ff4f14}
+.aufile #au-pct{font-weight:700;font-variant-numeric:tabular-nums}
+.linkish.danger{color:light-dark(#b42318,#ff7a6b)}
 .lok{font-size:13px;font-weight:600;color:light-dark(#1d7a3a,#5fd38a)}
 .ytc{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:14px;background:var(--cell);color:var(--ink);text-decoration:none;min-height:60px}
 .ytc[aria-pressed=true]{outline:2px solid var(--or)}
@@ -351,6 +368,14 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 .ptr.ready{background:#ff4f14;color:#fff}
 .ptr.spin svg{animation:ptrspin .7s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
+.pmid{display:inline-flex;align-items:center;gap:8px}
+.pvol{display:inline-flex;align-items:center;gap:4px;color:var(--mute)}
+.pvol svg{width:18px;height:18px;flex:none}
+.pvol[data-lvl="0"] .w1,.pvol[data-lvl="0"] .w2,.pvol[data-lvl="1"] .w2{display:none}
+.pvol input{width:84px;accent-color:#ff4f14;height:28px;margin:0}
+@media(max-width:420px){.pvol input{width:56px}.pmid{gap:4px}}
+.pkey{font-size:12px;font-weight:800;color:#fff;background:#ff4f14;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pkey[hidden]{display:none}
 .toast{position:fixed;left:50%;top:calc(var(--tbh,64px) + 8px);transform:translateX(-50%);background:#151515;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100vw - 32px)}
 .toast[hidden]{display:none}
 footer{background:var(--bar);color:#bdbdbd;font-size:14px}
@@ -829,6 +854,7 @@ function linkInfo(v) {
     return { href: u.href, name: hit ? hit[1] : h, kind: hit ? hit[2] : "web" };
   } catch (e) { return null; }
 }
+const linkHintM = (li, m, n) => (li?.kind === "ytv" || li?.name === "Spotify") ? `<small class="lok" data-lhint="${n}">${m ? `${esc(m.src)} found: ${metaLine(m)}` : li.kind === "ytv" ? "YouTube video found" : "Spotify player found"}${li.kind === "ytv" && li.yt.start ? `, starts at ${fmtSecs(li.yt.start)}` : ""}</small>` : linkHint(li);
 const linkHint = li => li?.embed ? `<small class="lok">${esc(li.name)} player found</small>` : li?.kind === "ytv" ? `<small class="lok">YouTube video found${li.yt.start ? `, starts at ${fmtSecs(li.yt.start)}` : ""}</small>` : li?.name === "YouTube" ? `<small class="lerr">This YouTube link isn't a single video, so it shows as a plain link.</small>` : "";
 const songLinks = g => (Array.isArray(g.links) ? g.links : []).map(linkInfo).filter(Boolean);
 const LINK_ICON = {
@@ -866,24 +892,27 @@ function renderOrder() {
 const isOff = (g, l) => Array.isArray(g.linksOff) && g.linksOff.includes(l.href);
 const mediaLinks = g => songLinks(g).filter(l => (l.kind === "ytv" || l.embed) && !isOff(g, l));
 const MEDIA_ICON = {
+  pr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>',
   yt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
   au: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>'
 };
+const hasPractice = g => !!audioSrc(g);
 function mediaSwitch(g) {
   const ls = mediaLinks(g), nv = ls.filter(l => l.kind === "ytv").length, na = ls.length - nv;
   let iv = 0, ia = 0, open = null;
   const btns = ls.map((l, n) => [l, n]).sort((a, b) => (b[0].kind === "ytv") - (a[0].kind === "ytv")).map(([l, n]) => {
     const yt = l.kind === "ytv", on = ytOpen === `${g.id}|${n}`;
     if (on) open = l;
-    const label = yt ? `Video${nv > 1 ? " " + ++iv : ""}` : `Audio${na > 1 ? " " + ++ia : ""}`;
-    return `<button class="${yt ? "v" : l.name === "Apple Music" ? "am" : "a"}" data-media="${n}" aria-pressed="${on}" title="${yt ? "YouTube video" : esc(l.name) + " audio"}">${MEDIA_ICON[yt ? "yt" : "au"]}${label}</button>`;
-  }).join("");
+    const label = yt ? `Video${nv > 1 ? " " + ++iv : ""}` : `Listen${na > 1 ? " " + ++ia : ""}`;
+    return `<button class="${yt ? "v" : l.name === "Apple Music" ? "am" : "a"}" data-media="${n}" aria-pressed="${on}" title="${yt ? "YouTube video" : "Listen on " + esc(l.name)}">${MEDIA_ICON[yt ? "yt" : "au"]}${label}</button>`;
+  }).join("") + (hasPractice(g) ? `<button class="pr" data-media="p" aria-pressed="${ytOpen === `${g.id}|p`}" title="Your audio file, follows the song key">${MEDIA_ICON.pr}Practice</button>` : "");
   return `<div class="lsn"><div class="seg" role="group" aria-label="Play the reference">${btns}</div></div>`;
 }
 const playerBar = (l, name) => `<div class="ybar"><a class="ybtn" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open in ${esc(name)}</a><button class="ybtn" id="yt-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button></div>`;
 function renderYt() {
   const box = $("#yt"), x = find(cur);
   if (ytOpen && !(x && ytOpen.startsWith(x.g.id + "|"))) ytOpen = null;
+  if (ytOpen?.endsWith("|p")) { if (box.dataset.k) { box.dataset.k = ""; box.hidden = true; box.innerHTML = ""; } return; }
   const l = !editing && ytOpen ? mediaLinks(x.g)[+ytOpen.split("|")[1]] : null;
   const want = l ? ytOpen + "|" + l.href : "";
   if (box.dataset.k === want) return;
@@ -903,11 +932,11 @@ function renderYt() {
 }
 function mediaDefault(x) {
   if (!x) return;
-  const ls = mediaLinks(x.g), sig = x.g.id + " " + ls.map(l => l.href).join(" ");
+  const ls = mediaLinks(x.g), sig = x.g.id + " " + ls.map(l => l.href).join(" ") + " " + audioSrc(x.g);
   if (sig === mediaSong) return;
   mediaSong = sig; mediaClosed = false;
   const vi = ls.findIndex(l => l.kind === "ytv");
-  ytOpen = vi >= 0 ? `${x.g.id}|${vi}` : null;
+  ytOpen = vi >= 0 ? `${x.g.id}|${vi}` : hasPractice(x.g) ? `${x.g.id}|p` : null;
   mediaAuto = vi >= 0;
 }
 function renderHead() {
@@ -934,7 +963,7 @@ function renderHead() {
       ${sh ? `<button class="linkish" data-tp="0">Back to ${esc(g.key)}</button>` : ""}
       ${sh && editing ? `<button class="linkish" id="apply-key">Make ${esc(k)} the song key</button>` : ""}
     </div>
-    ${editing || !mediaLinks(g).length ? "" : mediaSwitch(g)}
+    ${editing || !(mediaLinks(g).length || hasPractice(g)) ? "" : mediaSwitch(g)}
     ${secs.length > 1 && !editing ? `<div class="chips" aria-label="Jump to section">${secs.map((s, i) => `<button data-sec="${i}">${esc(s.n)}</button>`).join("")}</div>` : ""}`;
   $("#now").innerHTML = `<b>${no}</b>${esc(g.t)}`;
   $("#bb-t").innerHTML = `<span>${no}</span>${esc(g.t)}`;
@@ -998,10 +1027,39 @@ function renderChart() {
 function setNav(p, n) { for (const id of ["#prev", "#bb-prev"]) $(id).disabled = !p; for (const id of ["#next", "#bb-next"]) $(id).disabled = !n; }
 
 const titleCache = {};
+/* Phase 1: what song a YouTube or Spotify link points to (title, artist, source), read from their public oEmbed info */
+async function identify(l) {
+  if (!l || !(l.kind === "ytv" || l.name === "Spotify")) return null;
+  const info = await linkTitle(l);
+  if (info?.blocked) return { src: l.kind === "ytv" ? "YouTube" : l.name, blocked: true };
+  if (!info?.title) return null;
+  if (l.kind === "ytv") {
+    const parts = cleanTitle(info.title).split(/\s+[-–]\s+/), chan = String(info.author_name || "").replace(/ - Topic$/, "");
+    return { src: "YouTube", title: parts[0], artist: parts[1] && parts[1].length < 60 ? parts[1] : chan, channel: chan };
+  }
+  return { src: "Spotify", title: cleanTitle(info.title), artist: "" };
+}
+const metaLine = m => m ? `${esc(m.title)}${m.artist ? ` · ${esc(m.artist)}` : ""}` : "";
+const foundLine = m => m.blocked ? `${esc(m.src)} doesn't allow this video to play on other sites. Viewers can still use Open in YouTube; another upload of the song may work in the page.` : `${esc(m.src)} found: ${metaLine(m)}`;
+async function fillMeta(g, n) {
+  const v = g.links?.[n], l = v && linkInfo(v); if (!l) return;
+  const m = await identify(l); if (!m) return;
+  if (g.links?.[n] !== v) return;
+  if (m.blocked) { const h = $(`[data-lhint="${n}"]`); if (h && cur === g.id) { h.className = "lerr"; h.innerHTML = foundLine(m); } return; }
+  g.linkMeta = { ...(g.linkMeta || {}), [l.href]: m };
+  const keep = new Set((g.links || []).map(x => linkInfo(x)?.href).filter(Boolean));
+  for (const k of Object.keys(g.linkMeta)) if (!keep.has(k)) delete g.linkMeta[k];
+  let filled = [];
+  if (/^(new song|)$/i.test((g.t || "").trim()) && m.title) { g.t = m.title; filled.push("title"); }
+  if (!(g.a || "").trim() && m.artist) { g.a = m.artist; filled.push("artist"); }
+  markDirty();
+  const hint = $(`[data-lhint="${n}"]`); if (hint && cur === g.id) hint.innerHTML = `${esc(m.src)} found: ${metaLine(m)}`;
+  if (filled.length) { renderOrder(); renderHead(); renderEditor(); toast(`Filled in the ${filled.join(" and ")} from ${m.src}`); }
+}
 async function linkTitle(l) {
   if (l.href in titleCache) return titleCache[l.href];
   const u = l.kind === "ytv" ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(l.href)}` : `https://open.spotify.com/oembed?url=${encodeURIComponent(l.href)}`;
-  try { const r = await fetch(u); titleCache[l.href] = r.ok ? await r.json() : null; } catch (e) { titleCache[l.href] = null; }
+  try { const r = await fetch(u); titleCache[l.href] = r.ok ? await r.json() : (r.status === 401 || r.status === 403) ? { blocked: true } : null; } catch (e) { titleCache[l.href] = null; }
   return titleCache[l.href];
 }
 const cleanTitle = t => String(t || "").replace(/\s*[([][^)\]]*[)\]]/g, "").split(/\s[|•·]\s/)[0]
@@ -1021,11 +1079,7 @@ async function renderMatch(g) {
   const href = toSp ? `https://open.spotify.com/search/${encodeURIComponent(q)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
   box.innerHTML = `<span>${toSp ? "No audio yet." : "No video yet."} Search for “${esc(q)}”, copy the right song's link, then tap + Add another link and paste it.</span><a class="${toSp ? "sp" : "yt"}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${toSp ? "Find on Spotify" : "Find on YouTube"}</a>`;
   box.hidden = false;
-  if (/^(new song|)$/i.test(g.t.trim()) && info?.title && from.kind === "ytv") {
-    const parts = cleanTitle(info.title).split(/\s+[-–]\s+/);
-    g.t = parts[0]; if (!g.a) g.a = parts[1] || who || "";
-    markDirty(); renderOrder(); renderHead(); renderEditor(); toast("Filled in the title from YouTube");
-  }
+
 }
 function renderEditor() {
   const x = find(cur);
@@ -1045,11 +1099,12 @@ function renderEditor() {
       <span id="links-l">Links <small>YouTube for video, Spotify for audio, or any link</small></span>
       ${(g.links?.length ? g.links : [""]).map((v, n) => {
         const bad = v.trim() && !linkInfo(v), li = !bad && v.trim() ? linkInfo(v) : null, media = li && (li.kind === "ytv" || li.embed), off = media && isOff(g, li);
-        return `<div class="lrow${media ? " media-row" : ""}"><span class="inp">${media ? `<button type="button" class="eye eye2" data-linkoff="${n}" aria-pressed="${!off}" aria-label="${off ? "Show" : "Hide"} this ${li.kind === "ytv" ? "video" : "audio"} on the page" title="${off ? "Hidden on the page. Tap to show" : "Shown on the page. Tap to hide"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${off ? `<path d="M3 3l18 18"/>` : ""}</svg></button>` : ""}<input type="url" inputmode="url" data-link="${n}" value="${esc(v)}" placeholder="Paste a link" aria-label="Link ${n + 1}"${bad ? " aria-invalid" : ""} autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" data-unlink="${n}" aria-label="Remove link ${n + 1}" title="Remove link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>${bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : off ? `<small class="loff">${li.kind === "ytv" ? "Video" : "Audio"} hidden on the page. Tap the eye to show it again.</small>` : linkHint(li)}</div>`;
+        return `<div class="lrow${media ? " media-row" : ""}"><span class="inp">${media ? `<button type="button" class="eye eye2" data-linkoff="${n}" aria-pressed="${!off}" aria-label="${off ? "Show" : "Hide"} this ${li.kind === "ytv" ? "video" : "audio"} on the page" title="${off ? "Hidden on the page. Tap to show" : "Shown on the page. Tap to hide"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${off ? `<path d="M3 3l18 18"/>` : ""}</svg></button>` : ""}<input type="url" inputmode="url" data-link="${n}" value="${esc(v)}" placeholder="Paste a link" aria-label="Link ${n + 1}"${bad ? " aria-invalid" : ""} autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" data-unlink="${n}" aria-label="Remove link ${n + 1}" title="Remove link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>${bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : off ? `<small class="loff">${li.kind === "ytv" ? "Video" : "Audio"} hidden on the page. Tap the eye to show it again.</small>` : linkHintM(li, g.linkMeta?.[li?.href], n)}</div>`;
       }).join("")}
       <button type="button" class="addl" id="add-link">+ Add another link</button>
       <p class="match" id="match" hidden></p>
     </div>
+    <div class="au-ed" id="au-ed"></div>
     <div class="ed-tabs"><span id="chart-l">Chart</span><div class="tabs" role="tablist" aria-labelledby="chart-l">
       <button role="tab" id="tab-w" aria-selected="${edTab === "write"}" aria-controls="ed-chart">Write</button>
       <button role="tab" id="tab-p" aria-selected="${edTab === "preview"}" aria-controls="chart">Preview</button></div></div>
@@ -1076,6 +1131,12 @@ We sing</code><span class="ar" aria-hidden="true">→</span><div><code>[1]We [5]
       <button class="del-l" id="ed-del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete song</button>
     </div>
   </div>`;
+  (g.links || []).forEach(async (v, n) => {
+    const l = v && linkInfo(v); if (!l || g.linkMeta?.[l.href]) return;
+    const m = await identify(l), h = $(`[data-lhint="${n}"]`);
+    if (m && h && cur === g.id && g.links?.[n] === v) { if (m.blocked) h.className = "lerr"; h.innerHTML = foundLine(m); }
+  });
+  renderAudioEd(g);
   renderMatch(g);
 }
 
@@ -1109,7 +1170,104 @@ function renderAll() { renderMode(); renderOrder(); renderHead(); renderPlayer()
 
 /* ---------- audio player: songs with an "audio" file published beside the page ---------- */
 const AUDIO_OK = /^audio\/[\w .()'-]+\.(mp3|wav)$/i;
-const au = new Audio(); au.preload = "metadata";
+const au = new Audio(); au.preload = "metadata"; au.crossOrigin = "anonymous";
+/* Phase 2: song audio in Supabase Storage. g.audio is { path, name, type, size, added } (or an older "audio/x.mp3" next to the page). */
+const BUCKET = "song-audio", MAX_AUDIO = 50 * 1024 * 1024;
+const AUDIO_TYPES = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", webm: "audio/webm", flac: "audio/flac" };
+const AUDIO_PATH = /^songs\/[a-z0-9-]{1,80}\/[0-9]{10,16}-[A-Za-z0-9._-]{1,120}$/;
+const encPath = p => p.split("/").map(encodeURIComponent).join("/");
+function audioSrc(g) {
+  const a = g?.audio;
+  if (typeof a === "string") return AUDIO_OK.test(a) ? encodeURI(a) : "";
+  if (a && AUDIO_PATH.test(a.path || "") && window.DN_CLOUD?.url) return `${DN_CLOUD.url}/storage/v1/object/public/${BUCKET}/${encPath(a.path)}`;
+  return "";
+}
+const fmtSize = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+let upload = null;                    // { xhr, pct, songId, name }
+const sessionUploads = new Set(), pendingDeletes = new Set();
+async function ticket(action, path) {
+  const { data: r, error } = await CLOUD.rpc("audio_ticket", { p_pass: pass, p_action: action, p_path: path });
+  if (error) throw new Error("network");
+  if (!r?.ok) throw new Error(r?.error || "refused");
+}
+async function deleteAudio(path) {
+  if (!CLOUD || !AUDIO_PATH.test(path)) return;
+  try {
+    await ticket("delete", path);
+    await fetch(`${DN_CLOUD.url}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { apikey: DN_CLOUD.key, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [path] }) });
+  } catch (e) {}
+}
+function checkFile(f) {
+  const ext = (f.name.match(/\.([a-z0-9]+)$/i)?.[1] || "").toLowerCase();
+  const type = (f.type && f.type.startsWith("audio/") ? f.type : AUDIO_TYPES[ext]) || "";
+  if (!type) return { err: "That isn't an audio file. Use MP3, WAV, M4A, AAC, OGG, WebM or FLAC." };
+  if (f.size > MAX_AUDIO) return { err: `That file is ${fmtSize(f.size)}. The limit is 50 MB: export it as MP3 to make it smaller.` };
+  if (!f.size) return { err: "That file is empty." };
+  if (!au.canPlayType(type === "audio/mp3" ? "audio/mpeg" : type)) return { err: "This browser can't play that file type. MP3 works everywhere." };
+  return { type: type === "audio/mp3" ? "audio/mpeg" : type, ext: ext || "mp3" };
+}
+function safeName(name, ext) {
+  let b = name.replace(/\.[a-z0-9]+$/i, "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100) || "audio";
+  return `${b}.${ext}`;
+}
+async function uploadAudio(g, f) {
+  if (!CLOUD || !editor) return toast("Unlock editing to upload audio");
+  if (upload) return toast("Wait for the current upload to finish");
+  const c = checkFile(f); if (c.err) return toast(c.err);
+  const sid = (g.id.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 80)) || "song";
+  const path = `songs/${sid}/${Date.now()}-${safeName(f.name, c.ext)}`;
+  upload = { pct: 0, songId: g.id, name: f.name, xhr: null }; renderAudioEd(g);
+  try {
+    await ticket("upload", path);
+    await new Promise((ok, no) => {
+      const x = new XMLHttpRequest(); upload.xhr = x;
+      x.open("POST", `${DN_CLOUD.url}/storage/v1/object/${BUCKET}/${encPath(path)}`);
+      x.setRequestHeader("apikey", DN_CLOUD.key);
+      x.setRequestHeader("Content-Type", c.type);
+      x.setRequestHeader("x-upsert", "false");
+      x.setRequestHeader("cache-control", "max-age=31536000");
+      x.upload.onprogress = e => { if (e.lengthComputable && upload) { upload.pct = Math.round(e.loaded / e.total * 100); paintUpload(); } };
+      x.onload = () => x.status >= 200 && x.status < 300 ? ok() : no(new Error(x.status === 413 ? "too_big" : x.status === 415 ? "type" : "upload"));
+      x.onerror = () => no(new Error("network")); x.onabort = () => no(new Error("cancelled"));
+      x.send(f);
+    });
+    sessionUploads.add(path);
+    const old = g.audio; if (old && typeof old === "object" && old.path) pendingDeletes.add(old.path);
+    g.audio = { path, name: f.name.slice(0, 160), type: c.type, size: f.size, added: new Date().toISOString().slice(0, 10) };
+    upload = null; markDirty(); renderAll();
+    toast("Uploaded. Tap Save so everyone gets it");
+  } catch (e) {
+    upload = null; renderAudioEd(g);
+    const m = e.message;
+    if (m === "wrong") lockEditing("The editor password changed. Unlock editing again");
+    else toast(m === "cancelled" ? "Upload cancelled" : m === "locked" ? "Too many wrong passwords. Try again in 15 minutes" : m === "too_big" ? "That file is over 50 MB" : m === "type" ? "Supabase refused that file type" : m === "network" ? "Upload failed: check your connection and try again" : "Upload failed. Try again");
+  }
+}
+function paintUpload() {
+  const b = $("#au-prog"); if (!b || !upload) return;
+  b.value = upload.pct; $("#au-pct").textContent = upload.pct + "%";
+}
+function renderAudioEd(g) {
+  const box = $("#au-ed"); if (!box) return;
+  const a = g.audio, up = upload && upload.songId === g.id;
+  if (!CLOUD || !editor) { box.innerHTML = `<span class="lbl">Audio file</span><p class="help">Uploading audio needs the online setlist with editing unlocked.</p>`; return; }
+  box.innerHTML = `<span class="lbl" id="au-l">Audio file <small>for practice, with key change</small></span>
+    ${up ? `<div class="aufile up"><span class="aun">Uploading ${esc(upload.name)}</span><progress id="au-prog" max="100" value="${upload.pct}"></progress><span id="au-pct">${upload.pct}%</span><button type="button" class="linkish" id="au-cancel">Cancel</button></div>`
+      : a ? `<div class="aufile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span class="aun">${esc(typeof a === "string" ? a.replace(/^audio\//, "") : a.name)}${typeof a === "object" && a.size ? ` <small>${fmtSize(a.size)}${sessionUploads.has(a.path) ? " · not saved yet" : ""}</small>` : ""}</span>
+          <button type="button" class="linkish" id="au-replace">Replace</button><button type="button" class="linkish danger" id="au-remove">Remove</button></div>`
+      : `<label class="audrop" id="au-drop" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span><b>Upload audio</b> or drop a file here<small>MP3, WAV, M4A, OGG or FLAC, up to 50 MB. Only recordings your team may share: everyone with the link can play it.</small></span></label>`}
+    <input type="file" id="au-pick" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.webm,.flac" hidden>`;
+}
+async function flushAudioDeletes() {
+  const paths = [...pendingDeletes]; pendingDeletes.clear(); sessionUploads.clear();
+  for (const p of paths) await deleteAudio(p);
+}
+async function dropSessionUploads() {
+  const keep = new Set(); JSON.stringify(SRC, (k, v) => { if (k === "path" && typeof v === "string") keep.add(v); return v; });
+  const paths = [...sessionUploads].filter(p => !keep.has(p)); sessionUploads.clear(); pendingDeletes.clear();
+  for (const p of paths) await deleteAudio(p);
+}
 const RATES = [1, 0.9, 0.75, 0.5];
 let auSrc = "", peaks = null, rate = 1, raf = 0;
 const peakCache = {};
@@ -1117,6 +1275,39 @@ const ICO_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true
 const ICO_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>';
 const fmtT = t => isFinite(t) && t > 0 ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00";
 const wro = new ResizeObserver(() => drawWave());
+
+/* key change for the audio: SoundTouch pitch-shifts the playing file without changing its speed */
+let actx = null, stNode = null, gainNode = null, pitchState = "off";
+prefs.vol = typeof prefs.vol === "number" ? Math.min(1, Math.max(0, prefs.vol)) : 1;
+function applyVolume() {
+  if (gainNode) { gainNode.gain.setValueAtTime(prefs.vol, actx.currentTime); au.volume = 1; }
+  else au.volume = prefs.vol;
+}   // off | loading | on | failed
+async function pitchEngine() {
+  if (pitchState === "on" || pitchState === "loading") return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !window.AudioWorkletNode) { pitchState = "failed"; return; }
+  pitchState = "loading";
+  try {
+    actx = actx || new AC();
+    await actx.audioWorklet.addModule("vendor/soundtouch-processor.js");
+    stNode = new AudioWorkletNode(actx, "soundtouch-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { sampleBufferType: "circular" } });
+    gainNode = actx.createGain();
+    actx.createMediaElementSource(au).connect(stNode).connect(gainNode).connect(actx.destination);
+    applyVolume();
+    au.preservesPitch = false; au.mozPreservesPitch = false; au.webkitPreservesPitch = false;
+    pitchState = "on"; applyPitch();
+  } catch (e) { pitchState = "failed"; console.warn("Key change for audio unavailable", e); }
+  syncPlayer();
+}
+const audioShift = () => { const g = find(cur)?.g; return g ? prefs.shift[g.id] || 0 : 0; };
+function applyPitch() {
+  if (pitchState !== "on") return;
+  const t = actx.currentTime;
+  stNode.parameters.get("pitchSemitones").setValueAtTime(audioShift(), t);
+  stNode.parameters.get("playbackRate").setValueAtTime(rate, t);
+  au.playbackRate = rate;
+}
 
 /* audio picked on this device: kept in IndexedDB, never uploaded */
 const localAudio = {};
@@ -1146,19 +1337,20 @@ async function removeLocal(id) {
 }
 
 function renderPlayer() {
-  const g = find(cur)?.g, box = $("#player"), pub = g && AUDIO_OK.test(g.audio || "") ? g.audio : "";
+  const g = find(cur)?.g, box = $("#player"), pub = audioSrc(g);
   const loc = null, src = pub;
   if (!src) {
     if (auSrc) { au.pause(); au.removeAttribute("src"); au.load(); auSrc = ""; }
     box.innerHTML = ""; box.hidden = true; return;
   }
+  if (editing || ytOpen !== `${g.id}|p`) { if (!au.paused) au.pause(); box.hidden = true; if (src !== auSrc) box.innerHTML = ""; return; }
   box.hidden = false;
   if (src === auSrc && box.firstElementChild) { syncPlayer(); return; }
-  au.pause(); auSrc = src; au.src = pub ? encodeURI(src) : src; au.playbackRate = rate; peaks = peakCache[src] || null;
+  au.pause(); auSrc = src; au.src = src; au.playbackRate = rate; peaks = peakCache[src] || null; applyPitch(); applyVolume();
   box.innerHTML = `<div class="player">
     <button class="pp" id="pp" aria-label="Play">${ICO_PLAY}</button>
     <div class="wv"><div class="wave" id="wave" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00"><canvas></canvas></div>
-      <div class="pt"><span id="pnow">0:00</span><button class="prate" id="prate" aria-label="Playback speed">${rate}×</button><span id="plen">0:00</span></div></div>
+      <div class="pt"><span id="pnow">0:00</span><span class="pmid"><span class="pkey" id="pkey"></span><button class="prate" id="prate" aria-label="Playback speed">${rate}×</button><label class="pvol" data-lvl="${prefs.vol === 0 ? 0 : prefs.vol < 0.5 ? 1 : 2}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w1" d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M19 7a7 7 0 0 1 0 10"/></svg><input type="range" id="pvol" min="0" max="1" step="0.05" value="${prefs.vol}" aria-label="Volume"></label></span><span id="plen">0:00</span></div></div>
   </div>${loc ? `<p class="aunote"><span>${esc(loc.name)}, on this device only</span><button class="linkish" id="au-swap">Change</button><button class="linkish" id="au-rm">Remove</button></p>` : ""}`;
   wro.disconnect(); wro.observe($("#wave"));
   if (!peaks) loadPeaks(src, loc ? () => loc.blob.arrayBuffer() : null);
@@ -1170,7 +1362,7 @@ async function loadPeaks(src, read) {
   try {
     let buf;
     if (read) buf = await read();
-    else { const r = await fetch(encodeURI(src)); if (!r.ok) throw new Error("missing"); buf = await r.arrayBuffer(); }
+    else { const r = await fetch(src); if (!r.ok) throw new Error("missing"); buf = await r.arrayBuffer(); }
     const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
     const ab = await new Promise((ok, no) => { const p = ac.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); });
     ac.close?.();
@@ -1209,6 +1401,12 @@ function syncPlayer() {
   const playing = !au.paused;
   b.innerHTML = playing ? ICO_PAUSE : ICO_PLAY; b.setAttribute("aria-label", playing ? "Pause" : "Play");
   $("#pnow").textContent = fmtT(au.currentTime);
+  const g = find(cur)?.g, sh = audioShift(), pk = $("#pkey");
+  if (pk && g) {
+    pk.hidden = !sh && pitchState !== "failed";
+    pk.textContent = pitchState === "failed" ? "Original key only" : sh ? `In ${shownKey(g)} · ${sh > 0 ? "+" : "−"}${Math.abs(sh)}` : "";
+    pk.title = pitchState === "failed" ? "This browser can't change the key of the audio" : "Follows the song's Key buttons";
+  }
   $("#plen").textContent = au.error ? "Can't play" : fmtT(au.duration);
   const w = $("#wave");
   w.setAttribute("aria-valuemax", String(Math.round(au.duration || 0)));
@@ -1228,7 +1426,8 @@ $("#head").addEventListener("click", e => {
     e.preventDefault(); au.pause();
     const k = `${cur}|${c.dataset.media}`;
     ytOpen = ytOpen === k ? null : k; mediaAuto = false;
-    renderHead(); if (ytOpen) $("#yt").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    renderHead(); renderPlayer();
+    if (ytOpen) $(ytOpen.endsWith("|p") ? "#player" : "#yt").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 });
 $("#yt").addEventListener("click", e => {
@@ -1239,10 +1438,12 @@ $("#yt").addEventListener("click", e => {
 $("#player").addEventListener("click", e => {
   if (e.target.closest("#au-rm")) { au.pause(); removeLocal(cur); return; }
   if (e.target.closest("#pp")) {
+    if (au.paused && pitchState === "off") { if (audioShift()) au.muted = true; pitchEngine().finally(() => { au.muted = false; }); }
+    if (actx?.state === "suspended") actx.resume();
     if (au.paused) au.play().catch(() => toast(au.error ? "This audio file can't be played" : "Tap play again to start the audio"));
     else au.pause();
   } else if (e.target.closest("#prate")) {
-    rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; au.playbackRate = rate;
+    rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; au.playbackRate = rate; applyPitch();
     $("#prate").textContent = rate + "×"; toast(rate === 1 ? "Normal speed" : `Slowed to ${rate}× for practice`);
   }
 });
@@ -1251,6 +1452,11 @@ $("#player").addEventListener("pointerdown", e => {
   w.setPointerCapture(e.pointerId); seekAt(w, e.clientX);
   const mv = ev => seekAt(w, ev.clientX), up = () => { w.removeEventListener("pointermove", mv); w.removeEventListener("pointerup", up); w.removeEventListener("pointercancel", up); };
   w.addEventListener("pointermove", mv); w.addEventListener("pointerup", up); w.addEventListener("pointercancel", up);
+});
+$("#player").addEventListener("input", e => {
+  if (e.target.id !== "pvol") return;
+  prefs.vol = +e.target.value; savePrefs(); applyVolume();
+  e.target.closest(".pvol").dataset.lvl = prefs.vol === 0 ? "0" : prefs.vol < 0.5 ? "1" : "2";
 });
 $("#player").addEventListener("keydown", e => {
   if (!e.target.closest("#wave") || !au.duration) return;
@@ -1342,7 +1548,7 @@ $("#head").addEventListener("click", e => {
     const d = +tp.dataset.tp;
     let s = d === 0 ? 0 : mod((prefs.shift[g.id] || 0) + d);
     if (s > 6) s -= 12;
-    prefs.shift[g.id] = s; savePrefs(); renderAll();
+    prefs.shift[g.id] = s; savePrefs(); renderAll(); applyPitch();
     $(`#head [data-tp="${d || 1}"]`)?.focus();
   } else if (sec) {
     $("#sec-" + sec.dataset.sec)?.scrollIntoView({ block: "start" });
@@ -1408,6 +1614,26 @@ $("#editor").addEventListener("input", e => {
   else return;
   markDirty();
 });
+$("#editor").addEventListener("click", e => {
+  const g = find(cur)?.g; if (!g) return;
+  if (e.target.closest("#au-replace") || e.target.closest("#au-drop")) $("#au-pick").click();
+  else if (e.target.closest("#au-cancel")) upload?.xhr?.abort();
+  else if (e.target.closest("#au-remove")) {
+    const a = g.audio; if (!a) return;
+    if (typeof a === "object" && a.path) pendingDeletes.add(a.path);
+    delete g.audio; markDirty(); renderAll(); toast("Audio removed. Tap Save to remove it for everyone");
+  }
+});
+$("#editor").addEventListener("keydown", e => { if (e.target.id === "au-drop" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); $("#au-pick").click(); } });
+$("#editor").addEventListener("dragover", e => { const d = e.target.closest("#au-drop"); if (d) { e.preventDefault(); d.classList.add("over"); } });
+$("#editor").addEventListener("dragleave", e => e.target.closest("#au-drop")?.classList.remove("over"));
+$("#editor").addEventListener("drop", e => {
+  const d = e.target.closest("#au-drop"); if (!d) return; e.preventDefault(); d.classList.remove("over");
+  const f = e.dataTransfer?.files?.[0], g = find(cur)?.g; if (f && g) uploadAudio(g, f);
+});
+$("#editor").addEventListener("change", e => {
+  if (e.target.id === "au-pick") { const f = e.target.files?.[0], g = find(cur)?.g; e.target.value = ""; if (f && g) uploadAudio(g, f); return; }
+}, true);
 $("#editor").addEventListener("change", e => {
   const x = find(cur); if (!x) return;
   if (e.target.id === "ed-chart") { tidyNow(); return; }
@@ -1419,7 +1645,8 @@ $("#editor").addEventListener("change", e => {
     e.target.toggleAttribute("aria-invalid", bad);
     row.querySelectorAll(".lerr,.lok").forEach(n => n.remove());
     row.insertAdjacentHTML("beforeend", bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : linkHint(v && linkInfo(v)));
-    markDirty(); renderHead(); renderMatch(g); return;
+    row.querySelectorAll(".lok").forEach(h => h.dataset.lhint = n);
+    markDirty(); renderHead(); renderMatch(g); fillMeta(g, n); return;
   }
   if (e.target.id === "ed-key") { x.g.key = e.target.value; prefs.shift[x.g.id] = 0; savePrefs(); markDirty(); renderOrder(); renderHead(); renderChart(); }
   if (e.target.id === "ed-set") {
@@ -1499,7 +1726,7 @@ $("#ask-no").addEventListener("click", () => $("#ask").close());
 $("#ask-yes").addEventListener("click", () => { $("#ask").close(); askYes?.(); });
 
 $("#discard").addEventListener("click", () => ask("Discard your edits?", "The setlist goes back to the last saved version.", "Discard edits", () => {
-  data = structuredClone(SRC); dirty = false; stale = false; store.set("dn-draft", null); go(cur); toast("Edits discarded"); if (CLOUD) cloudLoad();
+  data = structuredClone(SRC); dirty = false; stale = false; store.set("dn-draft", null); go(cur); toast("Edits discarded"); if (CLOUD) cloudLoad(); dropSessionUploads();
 }));
 $("#copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(JSON.stringify(data, null, 1)); toast("Setlist data copied"); }
@@ -1514,7 +1741,9 @@ $("#paste-yes").addEventListener("click", () => {
     d.sets.forEach(s => { s.name = String(s.name || "Set"); s.theme = String(s.theme || ""); s.songs.forEach(g => {
       g.t = String(g.t || "Untitled song"); g.a = String(g.a || ""); g.chart = String(g.chart || "");
       g.key = KEYS.includes(g.key) ? g.key : "C"; g.bpm = +g.bpm || ""; delete g.nobpm; if (g.bpmOn) g.bpmOn = true; else delete g.bpmOn;
-      if (typeof g.audio !== "string" || !AUDIO_OK.test(g.audio)) delete g.audio;
+      if (g.audio && typeof g.audio === "object" && AUDIO_PATH.test(String(g.audio.path || ""))) g.audio = { path: String(g.audio.path), name: String(g.audio.name || "Audio").slice(0, 160), type: String(g.audio.type || ""), size: +g.audio.size || 0, added: String(g.audio.added || "").slice(0, 10) };
+      else if (typeof g.audio !== "string" || !AUDIO_OK.test(g.audio)) delete g.audio;
+      if (g.linkMeta && typeof g.linkMeta === "object") g.linkMeta = Object.fromEntries(Object.entries(g.linkMeta).slice(0, 12).map(([k, m]) => [String(k), { src: String(m?.src || "").slice(0, 20), title: String(m?.title || "").slice(0, 200), artist: String(m?.artist || "").slice(0, 120) }])); else delete g.linkMeta;
       if (Array.isArray(g.links)) g.links = g.links.map(String).filter(l => l.trim()).slice(0, 12); else delete g.links;
       if (Array.isArray(g.linksOff)) g.linksOff = g.linksOff.map(String).slice(0, 12); else delete g.linksOff;
       g.id = String(g.id || ""); if (!/^[a-z0-9-]+$/i.test(g.id)) g.id = newId(g.t); }); });
@@ -1665,7 +1894,7 @@ async function cloudSave() {
     if (r?.ok) {
       cloudTs = r.updated_at; SRC = structuredClone(data); BASE = hash(JSON.stringify(SRC));
       dirty = false; stale = false; store.set("dn-draft", null);
-      toast("Saved for everyone");
+      toast("Saved for everyone"); flushAudioDeletes();
     } else if (r?.error === "conflict") {
       stale = true; cloudTs = r.updated_at ?? null;
       toast("Someone saved a newer version. Your edits are still here: Discard to see theirs, or Save again to replace it with yours.");
