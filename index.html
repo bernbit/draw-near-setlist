@@ -248,6 +248,10 @@ html:not([data-site=pages]) .acct{display:none!important}
 .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ytbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;margin:6px 2px 0;font-size:13px;color:var(--mute)}
 .ytbar a{color:inherit}
+.match{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 0;padding:10px 12px;border-radius:12px;background:var(--ground);font-size:14px;font-weight:600}
+.match span{flex:1 1 200px;color:var(--mute)}
+.match a{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff}
+.match a.sp{background:#1db954;color:#06150c}.match a.yt{background:#ff0033}
 .lok{font-size:13px;font-weight:600;color:light-dark(#1d7a3a,#5fd38a)}
 .ytc{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:14px;background:var(--cell);color:var(--ink);text-decoration:none;min-height:60px}
 .ytc[aria-pressed=true]{outline:2px solid var(--or)}
@@ -731,7 +735,7 @@ let data = structuredClone(SRC), dirty = false, stale = false;
 let prefs = { mode: "chords", zoom: 1, shift: {}, lyrics: false };
 let editing = false, cur = null, art = null, canSave = null, pulsing = false, edTab = "write";
 const VIEW = document.documentElement.dataset.site === "pages";
-let ytOpen = null, mediaSong = null, mediaClosed = false;
+let ytOpen = null, mediaSong = null, mediaClosed = false, mediaAuto = false;
 /* GitHub copy: shared setlist in Supabase (see supabase-setup.sql) */
 const CLOUD = (() => { try { const c = VIEW && window.DN_CLOUD; return c?.url && c?.key && window.supabase ? supabase.createClient(c.url, c.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null; } catch (e) { return null; } })();
 let cloudTs = null, editor = false, pass = null;
@@ -824,7 +828,7 @@ const MEDIA_ICON = {
 function mediaSwitch(g) {
   const ls = mediaLinks(g), nv = ls.filter(l => l.kind === "ytv").length, na = ls.length - nv;
   let iv = 0, ia = 0, open = null;
-  const btns = ls.map((l, n) => [l, n]).sort((a, b) => (a[0].kind === "ytv") - (b[0].kind === "ytv")).map(([l, n]) => {
+  const btns = ls.map((l, n) => [l, n]).sort((a, b) => (b[0].kind === "ytv") - (a[0].kind === "ytv")).map(([l, n]) => {
     const yt = l.kind === "ytv", on = ytOpen === `${g.id}|${n}`;
     if (on) open = l;
     const label = yt ? `Video${nv > 1 ? " " + ++iv : ""}` : `Audio${na > 1 ? " " + ++ia : ""}`;
@@ -843,7 +847,7 @@ function renderYt() {
   if (!l) { ytOpen = null; box.hidden = true; box.innerHTML = ""; return; }
   if (l.kind === "ytv") {
     const { id, start } = l.yt;
-    box.innerHTML = `<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0${start ? `&start=${start}` : ""}" title="${esc(x.g.t)} on YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    box.innerHTML = `<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${mediaAuto ? 0 : 1}&playsinline=1&rel=0${start ? `&start=${start}` : ""}" title="${esc(x.g.t)} on YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
     <div class="ytbar"><span>Video won't play? <a href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">Open it on YouTube</a></span><button class="linkish" id="yt-close">Close video</button></div>`;
   } else {
     const sp = l.name === "Spotify";
@@ -858,8 +862,9 @@ function mediaDefault(x) {
   const ls = mediaLinks(x.g), sig = x.g.id + " " + ls.map(l => l.href).join(" ");
   if (sig === mediaSong) return;
   mediaSong = sig; mediaClosed = false;
-  const ai = ls.findIndex(l => l.kind !== "ytv");
-  ytOpen = ai >= 0 ? `${x.g.id}|${ai}` : null;
+  const vi = ls.findIndex(l => l.kind === "ytv");
+  ytOpen = vi >= 0 ? `${x.g.id}|${vi}` : null;
+  mediaAuto = vi >= 0;
 }
 function renderHead() {
   const x = find(cur);
@@ -948,6 +953,36 @@ function renderChart() {
 }
 function setNav(p, n) { for (const id of ["#prev", "#bb-prev"]) $(id).disabled = !p; for (const id of ["#next", "#bb-next"]) $(id).disabled = !n; }
 
+const titleCache = {};
+async function linkTitle(l) {
+  if (l.href in titleCache) return titleCache[l.href];
+  const u = l.kind === "ytv" ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(l.href)}` : `https://open.spotify.com/oembed?url=${encodeURIComponent(l.href)}`;
+  try { const r = await fetch(u); titleCache[l.href] = r.ok ? await r.json() : null; } catch (e) { titleCache[l.href] = null; }
+  return titleCache[l.href];
+}
+const cleanTitle = t => String(t || "").replace(/\s*[([][^)\]]*[)\]]/g, "").split(/\s[|•·]\s/)[0]
+  .replace(/\b(official|music video|lyric video|lyrics?|visualizer|audio)\b/gi, "").replace(/\s+[-–]\s*$/, "").replace(/\s{2,}/g, " ").trim();
+async function renderMatch(g) {
+  const box = $("#match"); if (!box) return;
+  const ls = songLinks(g), yt = ls.find(l => l.kind === "ytv"), audio = ls.find(l => l.embed);
+  const from = yt && !audio ? yt : audio && !yt && audio.name === "Spotify" ? audio : null;
+  if (!from) { box.hidden = true; return; }
+  const info = await linkTitle(from);
+  if ($("#match") !== box || cur !== g.id) return;
+  let q = cleanTitle(info?.title) || g.t;
+  const who = g.a || (from.kind === "ytv" ? String(info?.author_name || "").replace(/ - Topic$/, "") : "");
+  q = q.replace(/\s+[-–]\s+.*$/, "");
+  if (who && !q.toLowerCase().includes(who.toLowerCase())) q += " " + who;
+  const toSp = from.kind === "ytv";
+  const href = toSp ? `https://open.spotify.com/search/${encodeURIComponent(q)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  box.innerHTML = `<span>${toSp ? "No audio yet." : "No video yet."} Search for “${esc(q)}”, copy the right song's link, then tap + Add another link and paste it.</span><a class="${toSp ? "sp" : "yt"}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${toSp ? "Find on Spotify" : "Find on YouTube"}</a>`;
+  box.hidden = false;
+  if (/^(new song|)$/i.test(g.t.trim()) && info?.title && from.kind === "ytv") {
+    const parts = cleanTitle(info.title).split(/\s+[-–]\s+/);
+    g.t = parts[0]; if (!g.a) g.a = parts[1] || who || "";
+    markDirty(); renderOrder(); renderHead(); renderEditor(); toast("Filled in the title from YouTube");
+  }
+}
 function renderEditor() {
   const x = find(cur);
   if (!editing || !x) { $("#editor").innerHTML = ""; return; }
@@ -969,6 +1004,7 @@ function renderEditor() {
         return `<div class="lrow"><span class="inp"><input type="url" inputmode="url" data-link="${n}" value="${esc(v)}" placeholder="Paste a link" aria-label="Link ${n + 1}"${bad ? " aria-invalid" : ""} autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" data-unlink="${n}" aria-label="Remove link ${n + 1}" title="Remove link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>${bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : linkHint(li)}</div>`;
       }).join("")}
       <button type="button" class="addl" id="add-link">+ Add another link</button>
+      <p class="match" id="match" hidden></p>
     </div>
     <div class="ed-tabs"><span id="chart-l">Chart</span><div class="tabs" role="tablist" aria-labelledby="chart-l">
       <button role="tab" id="tab-w" aria-selected="${edTab === "write"}" aria-controls="ed-chart">Write</button>
@@ -996,6 +1032,7 @@ We sing</code><span class="ar" aria-hidden="true">→</span><div><code>[1]We [5]
       <button class="del-l" id="ed-del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete song</button>
     </div>
   </div>`;
+  renderMatch(g);
 }
 
 function renderStrip() {
@@ -1146,7 +1183,7 @@ $("#head").addEventListener("click", e => {
   if (c) {
     e.preventDefault(); au.pause();
     const k = `${cur}|${c.dataset.media}`;
-    ytOpen = ytOpen === k ? null : k;
+    ytOpen = ytOpen === k ? null : k; mediaAuto = false;
     renderHead(); if (ytOpen) $("#yt").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 });
@@ -1338,7 +1375,7 @@ $("#editor").addEventListener("change", e => {
     e.target.toggleAttribute("aria-invalid", bad);
     row.querySelectorAll(".lerr,.lok").forEach(n => n.remove());
     row.insertAdjacentHTML("beforeend", bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : linkHint(v && linkInfo(v)));
-    markDirty(); renderHead(); return;
+    markDirty(); renderHead(); renderMatch(g); return;
   }
   if (e.target.id === "ed-key") { x.g.key = e.target.value; prefs.shift[x.g.id] = 0; savePrefs(); markDirty(); renderOrder(); renderHead(); renderChart(); }
   if (e.target.id === "ed-set") {
