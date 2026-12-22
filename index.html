@@ -246,12 +246,18 @@ html:not([data-site=pages]) .acct{display:none!important}
 #yt{margin:14px 0 2px;max-width:720px}
 .ytbox{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
 .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.ytbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;margin:6px 2px 0;font-size:13px;color:var(--mute)}
-.ytbar a{color:inherit}
+.ybar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:8px 0 0}
+.ybtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+.ybtn:hover{border-color:var(--or)}
+.ybtn svg{width:16px;height:16px;flex:none}
 .match{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 0;padding:10px 12px;border-radius:12px;background:var(--ground);font-size:14px;font-weight:600}
 .match span{flex:1 1 200px;color:var(--mute)}
 .match a{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff}
 .match a.sp{background:#1db954;color:#06150c}.match a.yt{background:#ff0033}
+.eye2{right:48px}
+.media-row .inp input{padding-right:98px}
+.media-row .inp:has(.eye2[aria-pressed=false]) input{color:var(--mute);text-decoration:line-through}
+.loff{font-size:13px;font-weight:600;color:var(--mute)}
 .lok{font-size:13px;font-weight:600;color:light-dark(#1d7a3a,#5fd38a)}
 .ytc{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:14px;background:var(--cell);color:var(--ink);text-decoration:none;min-height:60px}
 .ytc[aria-pressed=true]{outline:2px solid var(--or)}
@@ -820,7 +826,8 @@ function renderOrder() {
   $("#order-m").innerHTML = h;
 }
 
-const mediaLinks = g => songLinks(g).filter(l => l.kind === "ytv" || l.embed);
+const isOff = (g, l) => Array.isArray(g.linksOff) && g.linksOff.includes(l.href);
+const mediaLinks = g => songLinks(g).filter(l => (l.kind === "ytv" || l.embed) && !isOff(g, l));
 const MEDIA_ICON = {
   yt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
   au: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>'
@@ -834,9 +841,9 @@ function mediaSwitch(g) {
     const label = yt ? `Video${nv > 1 ? " " + ++iv : ""}` : `Audio${na > 1 ? " " + ++ia : ""}`;
     return `<button class="${yt ? "v" : l.name === "Apple Music" ? "am" : "a"}" data-media="${n}" aria-pressed="${on}" title="${yt ? "YouTube video" : esc(l.name) + " audio"}">${MEDIA_ICON[yt ? "yt" : "au"]}${label}</button>`;
   }).join("");
-  const hint = open ? `${open.kind === "ytv" ? "YouTube" : esc(open.name)} · tap again to close` : "Play the reference here";
-  return `<div class="lsn"><div class="seg" role="group" aria-label="Play the reference">${btns}</div><small>${hint}</small></div>`;
+  return `<div class="lsn"><div class="seg" role="group" aria-label="Play the reference">${btns}</div></div>`;
 }
+const playerBar = (l, name) => `<div class="ybar"><a class="ybtn" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open in ${esc(name)}</a><button class="ybtn" id="yt-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button></div>`;
 function renderYt() {
   const box = $("#yt"), x = find(cur);
   if (ytOpen && !(x && ytOpen.startsWith(x.g.id + "|"))) ytOpen = null;
@@ -848,12 +855,12 @@ function renderYt() {
   if (l.kind === "ytv") {
     const { id, start } = l.yt;
     box.innerHTML = `<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${mediaAuto ? 0 : 1}&playsinline=1&rel=0${start ? `&start=${start}` : ""}" title="${esc(x.g.t)} on YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-    <div class="ytbar"><span>Video won't play? <a href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">Open it on YouTube</a></span><button class="linkish" id="yt-close">Close video</button></div>`;
+    ${playerBar(l, "YouTube")}`;
   } else {
     const sp = l.name === "Spotify";
     box.innerHTML = `<div class="sbox"><iframe src="${esc(l.embed)}${sp ? "?utm_source=generator" : ""}" height="${l.h}" title="${esc(x.g.t)} on ${esc(l.name)}" allow="autoplay *; clipboard-write; encrypted-media *; fullscreen *; picture-in-picture" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation allow-popups-to-escape-sandbox"></iframe></div>
-    ${sp && !store.get("dn-sp-hint-off") ? `<div class="splogin" role="note"><p><strong>Hearing only a 30-second preview?</strong>Log in to Spotify in this browser to play the full song, then tap Reload.</p><a href="https://accounts.spotify.com/login" target="_blank" rel="noopener noreferrer">Log in to Spotify</a><button id="sp-reload">Reload player</button><button class="x" id="sp-hide" aria-label="Hide this tip" title="Hide this tip">✕</button></div>` : ""}
-    <div class="ytbar"><span>${sp ? "Still a preview? Some browsers block it here: " : ""}<a href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${sp ? "open it in the Spotify app" : `Open it in ${esc(l.name)}`}</a></span><button class="linkish" id="yt-close">Close player</button></div>`;
+    ${sp && !store.get("dn-sp-hint-off") ? `<div class="splogin" role="note"><p><strong>Hearing only a 30-second preview?</strong>Log in to Spotify in this browser, then tap Reload. If it still stops, use Open in Spotify.</p><a href="https://accounts.spotify.com/login" target="_blank" rel="noopener noreferrer">Log in to Spotify</a><button id="sp-reload">Reload player</button><button class="x" id="sp-hide" aria-label="Hide this tip" title="Hide this tip">✕</button></div>` : ""}
+    ${playerBar(l, l.name)}`;
   }
   box.hidden = false;
 }
@@ -1000,8 +1007,8 @@ function renderEditor() {
     <div class="links-ed" role="group" aria-labelledby="links-l">
       <span id="links-l">Links <small>YouTube for video, Spotify for audio, or any link</small></span>
       ${(g.links?.length ? g.links : [""]).map((v, n) => {
-        const bad = v.trim() && !linkInfo(v), li = !bad && v.trim() ? linkInfo(v) : null;
-        return `<div class="lrow"><span class="inp"><input type="url" inputmode="url" data-link="${n}" value="${esc(v)}" placeholder="Paste a link" aria-label="Link ${n + 1}"${bad ? " aria-invalid" : ""} autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" data-unlink="${n}" aria-label="Remove link ${n + 1}" title="Remove link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>${bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : linkHint(li)}</div>`;
+        const bad = v.trim() && !linkInfo(v), li = !bad && v.trim() ? linkInfo(v) : null, media = li && (li.kind === "ytv" || li.embed), off = media && isOff(g, li);
+        return `<div class="lrow${media ? " media-row" : ""}"><span class="inp">${media ? `<button type="button" class="eye eye2" data-linkoff="${n}" aria-pressed="${!off}" aria-label="${off ? "Show" : "Hide"} this ${li.kind === "ytv" ? "video" : "audio"} on the page" title="${off ? "Hidden on the page. Tap to show" : "Shown on the page. Tap to hide"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${off ? `<path d="M3 3l18 18"/>` : ""}</svg></button>` : ""}<input type="url" inputmode="url" data-link="${n}" value="${esc(v)}" placeholder="Paste a link" aria-label="Link ${n + 1}"${bad ? " aria-invalid" : ""} autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" data-unlink="${n}" aria-label="Remove link ${n + 1}" title="Remove link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>${bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : off ? `<small class="loff">${li.kind === "ytv" ? "Video" : "Audio"} hidden on the page. Tap the eye to show it again.</small>` : linkHint(li)}</div>`;
       }).join("")}
       <button type="button" class="addl" id="add-link">+ Add another link</button>
       <p class="match" id="match" hidden></p>
@@ -1272,7 +1279,7 @@ $("#smaller").addEventListener("click", () => setZoom(prefs.zoom - .1));
 $("#bigger").addEventListener("click", () => setZoom(prefs.zoom + .1));
 function setLyrics(on) { prefs.lyrics = on; savePrefs(); renderAll(); toast(on ? "Lyrics shown" : "Lyrics hidden"); }
 $("#lyr-sw").addEventListener("click", () => setLyrics(!prefs.lyrics));
-$("#edit").addEventListener("click", () => { if (VIEW && !editor) { if (CLOUD) askPassword(); return; } if (editing) tidyNow(); editing = !editing; renderAll(); });
+$("#edit").addEventListener("click", () => { if (VIEW && !editor) { if (CLOUD) askPassword(); return; } mediaSong = null; if (editing) tidyNow(); editing = !editing; renderAll(); });
 
 function closePop() { $("#pop").hidden = true; $("#aa").setAttribute("aria-expanded", "false"); }
 $("#aa").addEventListener("click", e => { e.stopPropagation(); const o = $("#pop").hidden; $("#pop").hidden = !o; $("#aa").setAttribute("aria-expanded", String(o)); });
@@ -1391,6 +1398,15 @@ $("#editor").addEventListener("click", e => {
     const g = x.g; g.links = (g.links || []).filter(l => l.trim()); g.links.push("");
     renderEditor(); $(`[data-link="${g.links.length - 1}"]`)?.focus(); return;
   }
+  const lo = e.target.closest("[data-linkoff]");
+  if (lo) {
+    const g = x.g, li = linkInfo(g.links?.[+lo.dataset.linkoff] || ""); if (!li) return;
+    const off = new Set((g.linksOff || []).filter(h => (g.links || []).some(v => linkInfo(v)?.href === h)));
+    off.has(li.href) ? off.delete(li.href) : off.add(li.href);
+    if (off.size) g.linksOff = [...off]; else delete g.linksOff;
+    mediaSong = null; markDirty(); renderHead(); renderEditor();
+    toast(off.has(li.href) ? `${li.kind === "ytv" ? "Video" : "Audio"} hidden on the page` : `${li.kind === "ytv" ? "Video" : "Audio"} shown on the page`); return;
+  }
   const ul = e.target.closest("[data-unlink]");
   if (ul) {
     const g = x.g; (g.links || []).splice(+ul.dataset.unlink, 1);
@@ -1463,6 +1479,7 @@ $("#paste-yes").addEventListener("click", () => {
       g.key = KEYS.includes(g.key) ? g.key : "C"; g.bpm = +g.bpm || ""; delete g.nobpm; if (g.bpmOn) g.bpmOn = true; else delete g.bpmOn;
       if (typeof g.audio !== "string" || !AUDIO_OK.test(g.audio)) delete g.audio;
       if (Array.isArray(g.links)) g.links = g.links.map(String).filter(l => l.trim()).slice(0, 12); else delete g.links;
+      if (Array.isArray(g.linksOff)) g.linksOff = g.linksOff.map(String).slice(0, 12); else delete g.linksOff;
       g.id = String(g.id || ""); if (!/^[a-z0-9-]+$/i.test(g.id)) g.id = newId(g.t); }); });
     data = d; markDirty(); $("#paste-dlg").close(); go(cur); toast("Setlist data loaded");
   } catch (e) { $("#paste-err").textContent = "That isn't setlist data. Copy it again with Copy data and paste all of it."; }
