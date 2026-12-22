@@ -220,7 +220,18 @@ body.ed-prev #chart{margin-top:12px}
 .pill.lk .i{width:18px;height:18px}
 .pill.lk.yt .i{color:#ff3b30}
 .pill.lk:hover{outline:1px solid var(--or)}
-html[data-site=pages] #edit,html[data-site=pages] #savebar,html[data-site=pages] .data-opts{display:none!important}
+html[data-site=pages]:not(.can-edit) #edit,html[data-site=pages]:not(.can-edit) #savebar,html[data-site=pages] .data-opts{display:none!important}
+html:not([data-site=pages]) .acct{display:none!important}
+.acct form{display:grid;gap:8px}
+.acct input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--ground);color:var(--ink);width:100%}
+.acct button{justify-self:start}
+.acct .go{min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#ff4f14;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.acct .go:disabled{opacity:.6}
+.acct .go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.acct p{margin:0}
+.acct .who{overflow-wrap:anywhere;font-weight:700;color:var(--ink)}
+#sp{margin:14px 0 2px;max-width:720px;display:grid;gap:8px}
+#sp iframe{display:block;width:100%;border:0;border-radius:12px}
 #yt{margin:14px 0 2px;max-width:720px}
 .ytbox{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
 .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -361,6 +372,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
         <button class="sw" id="lyr-sw" role="switch" aria-checked="false">Show lyrics<i></i></button>
         <button class="sw" id="wake" role="switch" aria-checked="false">Keep screen on<i></i></button>
         <p class="note" id="wake-note"></p>
+        <div class="acct" id="acct"></div>
         <div class="data-opts"><h3>Setlist data</h3>
         <div class="pair"><button id="copy">Copy</button><button id="paste">Paste</button></div>
         <p class="note">Copy the setlist to send changes to the page owner. Paste loads copied data as unsaved changes.</p></div>
@@ -374,6 +386,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   <article class="sheet" id="sheet">
     <div id="head"></div>
     <div id="yt" hidden></div>
+    <div id="sp" hidden></div>
     <div id="player" hidden></div>
     <input type="file" id="au-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg" hidden>
     <div id="editor"></div>
@@ -687,14 +700,17 @@ function tidyChart(text, key, detect = true) {
 }
 
 /* ---------- state ---------- */
-const SRC = JSON.parse($("#setlist").textContent);
+let SRC = JSON.parse($("#setlist").textContent);
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return String(h); };
-const BASE = hash(JSON.stringify(SRC));
+let BASE = hash(JSON.stringify(SRC));
 let data = structuredClone(SRC), dirty = false, stale = false;
 let prefs = { mode: "chords", zoom: 1, shift: {}, lyrics: false };
 let editing = false, cur = null, art = null, canSave = null, pulsing = false, edTab = "write";
 const VIEW = document.documentElement.dataset.site === "pages";
 let ytOpen = null;
+/* GitHub copy: shared setlist in Supabase (see supabase-setup.sql) */
+const CLOUD = (() => { try { const c = VIEW && window.DN_CLOUD; return c?.url && c?.key && window.supabase ? supabase.createClient(c.url, c.key) : null; } catch (e) { return null; } })();
+let cloudTs = null, editor = false, userEmail = null;
 
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
@@ -704,7 +720,7 @@ Object.assign(prefs, store.get("dn-prefs") || {});
 if (!(prefs.zoom > 0)) prefs.zoom = 1;
 prefs.shift = prefs.shift || {};
 const draft = store.get("dn-draft");
-if (!VIEW && draft?.data?.sets) { data = draft.data; dirty = true; stale = draft.base !== BASE; }
+if ((!VIEW || CLOUD) && draft?.data?.sets) { data = draft.data; dirty = true; stale = draft.base !== BASE; }
 
 const flat = () => data.sets.flatMap((s, i) => s.songs.map((g, j) => ({ g, i, j, no: `${i + 1}.${j + 1}` })));
 const find = id => flat().find(x => x.g.id === id);
@@ -734,11 +750,14 @@ function linkInfo(v) {
     if (!/^https?:$/.test(u.protocol) || !u.hostname.includes(".")) return null;
     const yt = ytVideo(u);
     if (yt) return { href: yt.href, name: "YouTube", kind: "ytv", yt };
+    const sp = u.hostname === "open.spotify.com" && /^\/(?:intl-[\w-]+\/)?(track|album|playlist|episode)\/([A-Za-z0-9]{22})/.exec(u.pathname);
+    if (sp) return { href: `https://open.spotify.com/${sp[1]}/${sp[2]}`, name: "Spotify", kind: "au", embed: `https://open.spotify.com/embed/${sp[1]}/${sp[2]}`, h: sp[1] === "track" || sp[1] === "episode" ? 152 : 352 };
+    if (u.hostname === "music.apple.com" && /\/(album|song|playlist)\//.test(u.pathname)) return { href: u.href, name: "Apple Music", kind: "au", embed: "https://embed.music.apple.com" + u.pathname + u.search, h: u.searchParams.has("i") || /\/song\//.test(u.pathname) ? 175 : 450 };
     const h = u.hostname.replace(/^www\.|^m\./, ""), hit = SITES.find(([rx]) => rx.test(h));
     return { href: u.href, name: hit ? hit[1] : h, kind: hit ? hit[2] : "web" };
   } catch (e) { return null; }
 }
-const linkHint = li => li?.kind === "ytv" ? `<small class="lok">YouTube video found${li.yt.start ? `, starts at ${fmtSecs(li.yt.start)}` : ""}</small>` : li?.name === "YouTube" ? `<small class="lerr">This YouTube link isn't a single video, so it shows as a plain link.</small>` : "";
+const linkHint = li => li?.embed ? `<small class="lok">${esc(li.name)} player found</small>` : li?.kind === "ytv" ? `<small class="lok">YouTube video found${li.yt.start ? `, starts at ${fmtSecs(li.yt.start)}` : ""}</small>` : li?.name === "YouTube" ? `<small class="lerr">This YouTube link isn't a single video, so it shows as a plain link.</small>` : "";
 const songLinks = g => (Array.isArray(g.links) ? g.links : []).map(linkInfo).filter(Boolean);
 const LINK_ICON = {
   yt: '<svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15.1V8.9l5.2 3.1z"/></svg>',
@@ -785,6 +804,15 @@ function renderYt() {
     <div class="ytbar"><span>Video won't play? <a href="${esc(href)}" target="_blank" rel="noopener noreferrer">Open it on YouTube</a></span><button class="linkish" id="yt-close">Close video</button></div>`;
   box.hidden = false;
 }
+function renderSp() {
+  const box = $("#sp"), x = find(cur);
+  const ls = VIEW && !editing && x ? songLinks(x.g).filter(l => l.embed) : [];
+  const k = x ? x.g.id + "|" + ls.map(l => l.embed).join(" ") : "";
+  if (box.dataset.k === k) return;
+  box.dataset.k = k;
+  box.hidden = !ls.length;
+  box.innerHTML = ls.map(l => `<iframe src="${esc(l.embed)}" height="${l.h}" title="${esc(x.g.t)} on ${esc(l.name)}" loading="lazy" allow="autoplay *; clipboard-write; encrypted-media *; fullscreen *; picture-in-picture" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation allow-popups-to-escape-sandbox"></iframe>`).join("");
+}
 function renderHead() {
   const x = find(cur);
   if (!x) {
@@ -805,7 +833,7 @@ function renderHead() {
       ${showBpm(g) ? `<button class="pill${pulsing ? " pulse" : ""}" id="bpm" aria-pressed="${pulsing}" title="Tempo pulse" style="--beat:${(60 / g.bpm).toFixed(3)}s"><span class="dot"></span><strong>${esc(g.bpm)}</strong> BPM</button>` : ""}
       ${hasLyrics(g) && !editing ? `<button class="pill lyb" id="lyr-btn" aria-pressed="${!!prefs.lyrics}"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Lyrics</button>` : ""}
       ${!editing && !AUDIO_OK.test(g.audio || "") && !localAudio[g.id] ? `<button class="pill aub" id="add-au" title="Play an audio file from this device"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Add audio</button>` : ""}
-      ${editing ? "" : songLinks(g).filter(l => l.kind !== "ytv").map(l => `<a class="pill lk ${l.kind}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${LINK_ICON[l.kind]}${esc(l.name)}</a>`).join("")}
+      ${editing ? "" : songLinks(g).filter(l => l.kind !== "ytv" && !(VIEW && l.embed)).map(l => `<a class="pill lk ${l.kind}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${LINK_ICON[l.kind]}${esc(l.name)}</a>`).join("")}
       ${sh ? `<button class="linkish" data-tp="0">Back to ${esc(g.key)}</button>` : ""}
       ${sh && editing ? `<button class="linkish" id="apply-key">Make ${esc(k)} the song key</button>` : ""}
     </div>
@@ -814,7 +842,7 @@ function renderHead() {
   $("#now").innerHTML = `<b>${no}</b>${esc(g.t)}`;
   $("#bb-t").innerHTML = `<span>${no}</span>${esc(g.t)}`;
   $("#bb-s").textContent = `Key ${k}${showBpm(g) ? ` · ${g.bpm} BPM` : ""} · ${data.sets[x.i].name}`;
-  renderYt();
+  renderYt(); renderSp();
 }
 
 function renderChart() {
@@ -928,10 +956,10 @@ function renderStrip() {
   if (dirty) {
     const note = stale ? "Made on an older version of the setlist"
       : canSave === false ? "Only editors can save. Copy it from the Aa menu"
-      : !art ? "Kept in this browser. Saving works on the shared page"
+      : !(CLOUD ? editor : art) ? "Kept in this browser. Saving works on the shared page"
       : "Save to update the setlist for everyone";
     $("#save-msg").innerHTML = `Unsaved changes<small>${esc(note)}</small>`;
-    $("#save").disabled = !art;
+    $("#save").disabled = !(CLOUD ? editor : art);
   }
   fitBar();
 }
@@ -1164,7 +1192,7 @@ $("#smaller").addEventListener("click", () => setZoom(prefs.zoom - .1));
 $("#bigger").addEventListener("click", () => setZoom(prefs.zoom + .1));
 function setLyrics(on) { prefs.lyrics = on; savePrefs(); renderAll(); toast(on ? "Lyrics shown" : "Lyrics hidden"); }
 $("#lyr-sw").addEventListener("click", () => setLyrics(!prefs.lyrics));
-$("#edit").addEventListener("click", () => { if (VIEW) return; if (editing) tidyNow(); editing = !editing; renderAll(); });
+$("#edit").addEventListener("click", () => { if (VIEW && !editor) return; if (editing) tidyNow(); editing = !editing; renderAll(); });
 
 function closePop() { $("#pop").hidden = true; $("#aa").setAttribute("aria-expanded", "false"); }
 $("#aa").addEventListener("click", e => { e.stopPropagation(); const o = $("#pop").hidden; $("#pop").hidden = !o; $("#aa").setAttribute("aria-expanded", String(o)); });
@@ -1338,7 +1366,7 @@ $("#ask-no").addEventListener("click", () => $("#ask").close());
 $("#ask-yes").addEventListener("click", () => { $("#ask").close(); askYes?.(); });
 
 $("#discard").addEventListener("click", () => ask("Discard your edits?", "The setlist goes back to the last saved version.", "Discard edits", () => {
-  data = structuredClone(SRC); dirty = false; stale = false; store.set("dn-draft", null); go(cur); toast("Edits discarded");
+  data = structuredClone(SRC); dirty = false; stale = false; store.set("dn-draft", null); go(cur); toast("Edits discarded"); if (CLOUD) cloudLoad();
 }));
 $("#copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(JSON.stringify(data, null, 1)); toast("Setlist data copied"); }
@@ -1362,6 +1390,7 @@ $("#paste-yes").addEventListener("click", () => {
 
 /* ---------- save for everyone ---------- */
 $("#save").addEventListener("click", async () => {
+  if (CLOUD) return cloudSave();
   if (!art || !dirty) return;
   tidyNow();
   $("#save").disabled = true; $("#save").textContent = "Saving…";
@@ -1407,6 +1436,89 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 document.fonts?.ready.then(fitBar);
 
 Promise.resolve(window.claude?.use?.("artifact")).then(a => { art = a || null; renderStrip(); }).catch(() => {});
+
+/* ---------- GitHub copy: Supabase ---------- */
+function stripLyrics(chart) {
+  const out = [], CH = /\[([^\]]+)\]/g, NOTE = /\((?:x\d+|\d+x)\)\s*$/i;
+  let buf = [], note = "";
+  const flush = () => { for (let i = 0; i < buf.length; i += 4) out.push(buf.slice(i, i + 4).join(" | ") + (note && i + 4 >= buf.length ? " " + note : "")); buf = []; note = ""; };
+  for (const line of String(chart || "").split("\n")) {
+    const words = line.replace(CH, "").trim();
+    if (line.includes("[") || (words && !/\||:$/.test(line) && !/^[\w#b/+()-]+( [\w#b/+()-]+)*$/.test(line.trim()))) {
+      if (note) flush();
+      buf.push(...[...line.matchAll(CH)].map(m => m[1]));
+      const m = NOTE.exec(line); if (m) { note = m[0]; flush(); }
+      continue;
+    }
+    flush(); out.push(line);
+  }
+  flush();
+  return out.join("\n");
+}
+const publicCopy = d => ({ ...d, sets: d.sets.map(st => ({ ...st, songs: st.songs.map(g => ({ ...g, chart: stripLyrics(g.chart) })) })) });
+
+function renderAcct() {
+  const box = $("#acct"); if (!box) return;
+  if (!CLOUD) { box.innerHTML = ""; return; }
+  box.innerHTML = userEmail
+    ? `<h3>Editing</h3><p class="note">Signed in as <span class="who">${esc(userEmail)}</span>${editor ? "" : ". This email isn't on the editors list yet, so you can view but not edit."}</p><button class="linkish" id="sign-out">Sign out</button>`
+    : `<h3>Editors</h3><form id="sign-in"><input type="email" id="sign-email" autocomplete="email" placeholder="Your email" aria-label="Email" required><button class="go" type="submit">Email me a sign-in link</button></form><p class="note">Only people on the editors list can change the setlist.</p>`;
+}
+async function cloudLoad() {
+  if (!CLOUD) return;
+  try {
+    const { data: { session } } = await CLOUD.auth.getSession();
+    userEmail = session?.user?.email || null;
+    editor = false;
+    if (userEmail) {
+      const r = await CLOUD.from("editors").select("email").ilike("email", userEmail).maybeSingle();
+      editor = !!r.data;
+    }
+    document.documentElement.classList.toggle("can-edit", editor);
+    if (!editor && editing) editing = false;
+    const { data: row } = await CLOUD.from("setlist").select("data,updated_at").eq("id", editor ? "full" : "public").maybeSingle();
+    if (row?.data?.sets) {
+      cloudTs = row.updated_at;
+      SRC = row.data; BASE = hash(JSON.stringify(SRC));
+      const d = store.get("dn-draft");
+      if (!dirty) data = structuredClone(SRC); else stale = d?.base !== BASE;
+    }
+  } catch (e) {}
+  renderAcct(); renderAll();
+}
+async function cloudSave() {
+  if (!editor || !dirty) return;
+  tidyNow();
+  $("#save").disabled = true; $("#save").textContent = "Saving…";
+  try {
+    const { data: ts, error } = await CLOUD.rpc("save_setlist", { p_full: data, p_public: publicCopy(data), p_base: cloudTs });
+    if (error) throw error;
+    cloudTs = ts; SRC = structuredClone(data); BASE = hash(JSON.stringify(SRC));
+    dirty = false; stale = false; store.set("dn-draft", null);
+    toast("Saved for everyone");
+  } catch (e) {
+    const c = String(e?.message || e);
+    if (/conflict/.test(c)) { stale = true; toast("Someone saved a newer version. Your edits are still here: Discard to see theirs, or Save again to replace it with yours."); try { const { data: r } = await CLOUD.from("setlist").select("updated_at").eq("id", "full").maybeSingle(); cloudTs = r?.updated_at ?? null; } catch (x) {} }
+    else if (/not_editor/.test(c)) toast("This email isn't on the editors list.");
+    else toast("Couldn't save just now. Your edits are still in this browser.");
+  } finally { $("#save").textContent = "Save"; renderStrip(); }
+}
+if (CLOUD) {
+  $("#pop").addEventListener("submit", async e => {
+    if (e.target.id !== "sign-in") return;
+    e.preventDefault();
+    const email = $("#sign-email").value.trim(); if (!email) return;
+    const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Sending…";
+    const { error } = await CLOUD.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    b.disabled = false; b.textContent = "Email me a sign-in link";
+    toast(error ? (/rate/i.test(error.message) ? "Too many sign-in emails. Try again in a few minutes." : "Couldn't send the email. Check the address.") : "Check your email for the sign-in link.");
+  });
+  $("#pop").addEventListener("click", async e => { if (e.target.id === "sign-out") { await CLOUD.auth.signOut(); editing = false; closePop(); cloudLoad(); toast("Signed out"); } });
+  CLOUD.auth.onAuthStateChange(ev => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") setTimeout(cloudLoad); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !dirty) cloudLoad(); });
+  cloudLoad();
+}
+renderAcct();
 }
 </script>
 </body>
