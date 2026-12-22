@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Draw Near setlist</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c1c1c">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Draw Near">
 <meta name="claude:search" content="A worship night setlist for a band: three sets of songs in running order, one chord chart on screen at a time, with swipe, previous and next buttons and page-turner pedal keys. Switch charts between letter chords and the Nashville Number System, transpose any song, resize the chords, jump to a section, keep the screen awake, see a tempo pulse and open each song's YouTube reference video; edit mode changes songs, keys and charts. Styled after a grayscale youth worship poster with bold orange condensed lettering. Also known as a chord chart viewer, music stand app or band song sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -321,6 +329,19 @@ dialog .acts{margin-top:14px;justify-content:flex-end}
 #sheet-dlg .order{position:static;max-height:none;overflow:visible}
 .dlg-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .dlg-head h3{margin:0}
+.inst{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;width:min(520px,calc(100vw - 20px));display:grid;grid-template-columns:52px 1fr;gap:10px 12px;align-items:center;background:#151515;color:#fff;border-radius:18px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:up .4s cubic-bezier(.2,.9,.3,1.15)}
+.inst[hidden]{display:none}
+.inst img{width:52px;height:52px;border-radius:12px}
+.inst-txt strong{display:block;font-size:17px}
+.inst-txt span{display:block;font-size:14px;line-height:1.35;color:#c9c9c9}
+.inst-txt svg{width:17px;height:17px;vertical-align:-3px;margin:0 2px}
+.inst-act{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.inst-act button{min-height:42px;padding:0 18px;border:1px solid #3a3a3a;border-radius:999px;background:none;color:#fff;font-weight:700;cursor:pointer}
+.inst-act .go{background:#ff4f14;border-color:#ff4f14}
+.inst.ios .go{display:none}
+.instm{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:6px 0;padding:0 14px;border:1px solid var(--rule);border-radius:12px;background:none;font-weight:700;cursor:pointer}
+.instm svg{width:18px;height:18px;color:var(--or)}
+.instm[hidden]{display:none}
 .toast{position:fixed;left:50%;top:calc(var(--tbh,64px) + 8px);transform:translateX(-50%);background:#151515;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100vw - 32px)}
 .toast[hidden]{display:none}
 footer{background:var(--bar);color:#bdbdbd;font-size:14px}
@@ -356,7 +377,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:80vh;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:400px){.seg button{padding:0 12px}.tb .btn{padding:0 10px}.tb .wrap{gap:6px}#edit-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tb .wrap{padding-left:12px;padding-right:12px}.seg button{padding:0 11px}.trk{width:52px;height:32px}.knob{width:26px;height:26px}.tog[aria-checked=true] .knob{transform:translateX(20px)}.tog[aria-checked=true]:active .knob{transform:translateX(16px)}.tog{padding:0}}
-@media(prefers-reduced-motion:reduce){.savebar{animation:none}.pulse .dot{animation:none}.sw i::after,.trk,.knob,.knob svg{transition:none}}
+@media(max-width:899px){.inst{bottom:calc(82px + env(safe-area-inset-bottom,0px))}body.has-save .inst{display:none}}
+@media(prefers-reduced-motion:reduce){.inst{animation:none}.savebar{animation:none}.pulse .dot{animation:none}.sw i::after,.trk,.knob,.knob svg{transition:none}}
 @media print{#player,.top-bar,.app,.savebar,.order,.pager,.ed,footer,.bb,.chips,.tp button,.linkish{display:none!important}.stage{display:block}body{background:#fff}}
 </style>
 </head>
@@ -396,6 +418,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
         <button class="sw" id="lyr-sw" role="switch" aria-checked="false">Show lyrics<i></i></button>
         <button class="sw" id="wake" role="switch" aria-checked="false">Keep screen on<i></i></button>
         <p class="note" id="wake-note"></p>
+        <button class="instm" id="inst-menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install app on this phone</button>
         <div class="acct" id="acct"></div>
         <div class="data-opts"><h3>Setlist data</h3>
         <div class="pair"><button id="copy">Copy</button><button id="paste">Paste</button></div>
@@ -417,6 +440,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   </article>
 </main>
 
+<div class="inst" id="inst" role="dialog" aria-labelledby="inst-t" hidden>
+  <img src="icons/icon-192.png" alt="" width="52" height="52">
+  <div class="inst-txt"><strong id="inst-t">Install Draw Near</strong><span id="inst-d">Open the setlist from your home screen, full screen, even without signal.</span></div>
+  <div class="inst-act"><button id="inst-no">Not now</button><button class="go" id="inst-yes">Install</button></div>
+</div>
 <footer>
   <div class="wrap">
     <span>Draw Near · Youth Worship Night · Lucio Laurel Chapel</span>
@@ -1643,6 +1671,45 @@ if (CLOUD) {
   cloudLoad();
 }
 renderAcct();
+
+/* ---------- install as an app ---------- */
+if ("serviceWorker" in navigator && VIEW && isSecureContext) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const mobile = ios || /android|mobile/i.test(ua);
+  const snoozed = () => Date.now() < (+store.get("dn-inst-snooze") || 0);
+  let deferred = null;
+  const showMenu = () => { $("#inst-menu").hidden = standalone() || !(deferred || ios); };
+  const show = () => {
+    if (standalone() || !mobile) return;
+    const box = $("#inst");
+    box.classList.toggle("ios", ios && !deferred);
+    if (ios && !deferred) {
+      $("#inst-t").textContent = "Add Draw Near to your home screen";
+      $("#inst-d").innerHTML = `In Safari, tap Share <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="the Share button"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> then <b>Add to Home Screen</b>.`;
+      $("#inst-no").textContent = "Got it";
+    }
+    box.hidden = false;
+  };
+  addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferred = e; showMenu();
+    if (!snoozed()) setTimeout(show, 2500);
+  });
+  addEventListener("appinstalled", () => { deferred = null; $("#inst").hidden = true; showMenu(); toast("Installed. Open Draw Near from your home screen"); });
+  if (ios && !standalone() && !snoozed()) setTimeout(show, 2500);
+  showMenu();
+  $("#inst-no").addEventListener("click", () => { $("#inst").hidden = true; store.set("dn-inst-snooze", Date.now() + 7 * 864e5); });
+  $("#inst-yes").addEventListener("click", async () => {
+    if (!deferred) return;
+    $("#inst").hidden = true;
+    deferred.prompt();
+    const { outcome } = await deferred.userChoice.catch(() => ({}));
+    if (outcome !== "accepted") store.set("dn-inst-snooze", Date.now() + 7 * 864e5);
+    deferred = null; showMenu();
+  });
+  $("#inst-menu").addEventListener("click", () => { closePop(); deferred ? $("#inst-yes").click() : show(); });
+}
 }
 </script>
 </body>
