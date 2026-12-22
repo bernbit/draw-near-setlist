@@ -267,6 +267,23 @@ html:not([data-site=pages]) .acct{display:none!important}
 .ybtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
 .ybtn:hover{border-color:var(--or)}
 .ybtn svg{width:16px;height:16px;flex:none}
+.lsn .seg button.nomedia{color:var(--mute)}
+.lsn .seg button.nomedia svg{color:var(--mute)}
+.lsn .seg button.nomedia[aria-pressed=true]{color:#fff}.lsn .seg button.nomedia[aria-pressed=true] svg{color:#fff}
+.mt{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1.5px dashed var(--rule);border-radius:14px;animation:mt-in .2s ease-out}
+.mt-i{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:12px;background:var(--cell)}
+.mt-i svg{width:22px;height:22px}
+.mt.v .mt-i{color:#ff0033}.mt.a .mt-i{color:#1db954}.mt.pr .mt-i{color:#ff9f43}
+.mt strong{display:block;font-size:16px;margin:2px 0 4px}
+.mt p{margin:0;color:var(--mute);font-size:14px;line-height:1.45;max-width:46ch}
+.mt-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.mt-b .add{background:var(--or);border-color:var(--or);color:#fff}
+.mt-b .add:hover{filter:brightness(1.08)}
+@keyframes mt-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:420px){.mt{padding:14px;gap:12px}.mt-i{width:38px;height:38px}}
+.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%,30%{box-shadow:0 0 0 3px #ff4f14}100%{box-shadow:0 0 0 3px transparent}}
+@media(prefers-reduced-motion:reduce){.mt,.flash{animation:none}}
 .match{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 0;padding:10px 12px;border-radius:12px;background:var(--ground);font-size:14px;font-weight:600}
 .match span{flex:1 1 200px;color:var(--mute)}
 .match a{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff}
@@ -912,13 +929,36 @@ function mediaSwitch(g) {
     if (on) open = l;
     const label = yt ? `Video${nv > 1 ? " " + ++iv : ""}` : `Listen${na > 1 ? " " + ++ia : ""}`;
     return `<button class="${yt ? "v" : l.name === "Apple Music" ? "am" : "a"}" data-media="${n}" aria-pressed="${on}" title="${yt ? "YouTube video" : "Listen on " + esc(l.name)}">${MEDIA_ICON[yt ? "yt" : "au"]}${label}</button>`;
-  }).join("") + (hasPractice(g) ? `<button class="pr" data-media="p" aria-pressed="${ytOpen === `${g.id}|p`}" title="Your audio file, follows the song key">${MEDIA_ICON.pr}Practice</button>` : "");
-  return `<div class="lsn"><div class="seg" role="group" aria-label="Play the reference">${btns}</div></div>`;
+  });
+  const pr = (k, cls, icon, label, title) => `<button class="${cls}" data-media="${k}" aria-pressed="${ytOpen === `${g.id}|${k}`}" title="${title}">${icon}${label}</button>`;
+  const vids = btns.filter((b, i) => b.includes('class="v"')), auds = btns.filter(b => !b.includes('class="v"'));
+  const all = (vids.length ? vids.join("") : pr("ev", "v nomedia", MEDIA_ICON.yt, "Video", "No video yet"))
+    + (auds.length ? auds.join("") : pr("el", "a nomedia", MEDIA_ICON.au, "Listen", "No audio link yet"))
+    + pr("p", hasPractice(g) ? "pr" : "pr nomedia", MEDIA_ICON.pr, "Practice", hasPractice(g) ? "Your audio file, follows the song key" : "No practice track yet");
+  return `<div class="lsn"><div class="seg" role="group" aria-label="Play the reference">${all}</div></div>`;
 }
 const playerBar = (l, name) => `<div class="ybar"><a class="ybtn" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open in ${esc(name)}</a><button class="ybtn" id="yt-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button></div>`;
+const LOCK_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const SEARCH_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+const PLUS_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function emptyMedia(g, k) {
+  const q = [g.t, g.a].filter(Boolean).join(" ").trim();
+  const add = (what, label) => `<button class="ybtn add" data-add="${what}">${editor || !VIEW ? PLUS_I : LOCK_I}${label}</button>`;
+  const find = (href, label) => q ? `<a class="ybtn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${SEARCH_I}${label}</a>` : "";
+  const c = k === "ev" ? { cls: "v", icon: MEDIA_ICON.yt, h: "No video yet", p: "Add a YouTube link and the band can watch the song right here.", b: find(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "Search YouTube") + add("links", "Add YouTube link") }
+    : k === "el" ? { cls: "a", icon: MEDIA_ICON.au, h: "No audio link yet", p: "Add a Spotify or Apple Music link to play the song here, audio only.", b: find(`https://open.spotify.com/search/${encodeURIComponent(q)}`, "Search Spotify") + add("links", "Add Spotify link") }
+    : { cls: "pr", icon: MEDIA_ICON.pr, h: "No practice track yet", p: "Upload a recording your team made or has permission to share. It plays in whatever key the chart is in.", b: add("audio", "Upload audio") };
+  return `<div class="mt ${c.cls}"><span class="mt-i">${c.icon}</span><div><strong>${c.h}</strong><p>${c.p}${editor || !VIEW ? "" : " Adding needs the editor password."}</p><div class="mt-b">${c.b}</div></div></div>`;
+}
 function renderYt() {
   const box = $("#yt"), x = find(cur);
   if (ytOpen && !(x && ytOpen.startsWith(x.g.id + "|"))) ytOpen = null;
+  const ek = ytOpen && !editing ? ytOpen.split("|")[1] : "";
+  if (ek === "ev" || ek === "el" || (ek === "p" && !hasPractice(x.g))) {
+    const want = `${ytOpen}|empty|${editor}|${x.g.t}|${x.g.a}`;
+    if (box.dataset.k !== want) { box.dataset.k = want; box.innerHTML = emptyMedia(x.g, ek); }
+    box.hidden = false; return;
+  }
   if (ytOpen?.endsWith("|p")) { if (box.dataset.k) { box.dataset.k = ""; box.hidden = true; box.innerHTML = ""; } return; }
   const l = !editing && ytOpen ? mediaLinks(x.g)[+ytOpen.split("|")[1]] : null;
   const want = l ? ytOpen + "|" + l.href : "";
@@ -970,7 +1010,7 @@ function renderHead() {
       ${editing ? "" : songLinks(g).filter(l => l.kind !== "ytv" && !(VIEW && l.embed)).map(l => `<a class="pill lk ${l.kind}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${LINK_ICON[l.kind]}${esc(l.name)}</a>`).join("")}
       ${sh && editing ? `<button class="linkish" id="apply-key">Make ${esc(k)} the song key</button>` : ""}
     </div>
-    ${editing || !(mediaLinks(g).length || hasPractice(g)) ? "" : mediaSwitch(g)}
+    ${editing ? "" : mediaSwitch(g)}
     ${secs.length > 1 && !editing ? `<div class="chips" aria-label="Jump to section">${secs.map((s, i) => `<button data-sec="${i}">${esc(s.n)}</button>`).join("")}</div>` : ""}`;
   $("#now").innerHTML = `<b>${no}</b>${esc(g.t)}`;
   $("#bb-t").innerHTML = `<span>${no}</span>${esc(g.t)}`;
@@ -1437,7 +1477,22 @@ $("#head").addEventListener("click", e => {
     if (ytOpen) $(ytOpen.endsWith("|p") ? "#player" : "#yt").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 });
+let pendingAdd = null;
+function goAdd(what) {
+  pendingAdd = null;
+  if (!editing) { mediaSong = null; editing = true; renderAll(); }
+  requestAnimationFrame(() => {
+    const t = what === "audio" ? $("#au-ed") : $(".links-ed");
+    if (!t) return;
+    t.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash");
+    if (what === "links") { const ins = [...t.querySelectorAll("input")]; const empty = ins.find(i => !i.value.trim()); if (empty) empty.focus({ preventScroll: true }); else { $("#add-link")?.click(); requestAnimationFrame(() => { const n = [...document.querySelectorAll(".links-ed input")].find(i => !i.value.trim()); n?.focus({ preventScroll: true }); }); } }
+    else t.querySelector("#au-drop")?.focus({ preventScroll: true });
+  });
+}
 $("#yt").addEventListener("click", e => {
+  const a = e.target.closest("[data-add]");
+  if (a) { e.preventDefault(); if (VIEW && !editor) { if (!CLOUD) return; pendingAdd = a.dataset.add; askPassword(); } else goAdd(a.dataset.add); return; }
   if (e.target.closest("#yt-close")) { ytOpen = null; renderHead(); }
   if (e.target.closest("#sp-reload")) { const f = $("#yt iframe"); if (f) f.src = f.src; }
   if (e.target.closest("#sp-hide")) { store.set("dn-sp-hint-off", 1); e.target.closest(".splogin").remove(); }
@@ -1840,7 +1895,7 @@ function askPassword() {
   tries = 0; $("#pw-in").value = ""; $("#pw-in").setAttribute("aria-invalid", "false"); $("#pw-err").textContent = "";
   $("#pw-dlg").showModal(); $("#pw-in").focus();
 }
-$("#pw-no").addEventListener("click", () => $("#pw-dlg").close());
+$("#pw-no").addEventListener("click", () => { pendingAdd = null; $("#pw-dlg").close(); });
 $("#pw-form").addEventListener("submit", async e => {
   e.preventDefault();
   const p = $("#pw-in").value; if (!p) return;
@@ -1851,7 +1906,7 @@ $("#pw-form").addEventListener("submit", async e => {
   if (r?.ok) {
     pass = p; sess.set("dn-pass", p); editor = true; tries = 0;
     document.documentElement.classList.add("can-edit");
-    applyFull(r); $("#pw-dlg").close(); editing = true; renderAcct(); renderAll(); toast("Editing unlocked"); return;
+    applyFull(r); $("#pw-dlg").close(); editing = true; renderAcct(); renderAll(); toast("Editing unlocked"); if (pendingAdd) goAdd(pendingAdd); return;
   }
   if (r?.error === "network") { $("#pw-err").textContent = "Couldn't check the password. Check your connection and try again."; return; }
   if (r?.error === "locked") { $("#pw-dlg").close(); toast("Editing is locked for a few minutes after too many wrong tries."); return; }
