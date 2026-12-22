@@ -343,6 +343,14 @@ dialog .acts{margin-top:14px;justify-content:flex-end}
 .instm{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:6px 0;padding:0 14px;border:1px solid var(--rule);border-radius:12px;background:none;font-weight:700;cursor:pointer}
 .instm svg{width:18px;height:18px;color:var(--or)}
 .instm[hidden]{display:none}
+html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:60;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#151515;color:#a3a3a3;box-shadow:0 6px 18px rgba(0,0,0,.4);opacity:0;transform:translate(-50%,-52px);pointer-events:none;visibility:hidden}
+.ptr.on{visibility:visible}
+.ptr.back{transition:transform .25s ease,opacity .25s ease}
+.ptr svg{width:22px;height:22px}
+.ptr.ready{background:#ff4f14;color:#fff}
+.ptr.spin svg{animation:ptrspin .7s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;top:calc(var(--tbh,64px) + 8px);transform:translateX(-50%);background:#151515;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100vw - 32px)}
 .toast[hidden]{display:none}
 footer{background:var(--bar);color:#bdbdbd;font-size:14px}
@@ -379,7 +387,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
 }
 @media(max-width:400px){.seg button{padding:0 12px}.tb .btn{padding:0 10px}.tb .wrap{gap:6px}#edit-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tb .wrap{padding-left:12px;padding-right:12px}.seg button{padding:0 11px}.trk{width:52px;height:32px}.knob{width:26px;height:26px}.tog[aria-checked=true] .knob{transform:translateX(20px)}.tog[aria-checked=true]:active .knob{transform:translateX(16px)}.tog{padding:0}}
 @media(max-width:899px){.inst{bottom:calc(82px + env(safe-area-inset-bottom,0px))}body.has-save .inst{display:none}}
-@media(prefers-reduced-motion:reduce){.inst{animation:none}.savebar{animation:none}.pulse .dot{animation:none}.sw i::after,.trk,.knob,.knob svg{transition:none}}
+@media(prefers-reduced-motion:reduce){.ptr.spin svg{animation-duration:2s}.inst{animation:none}.savebar{animation:none}.pulse .dot{animation:none}.sw i::after,.trk,.knob,.knob svg{transition:none}}
 @media print{#player,.top-bar,.app,.savebar,.order,.pager,.ed,footer,.bb,.chips,.tp button,.linkish{display:none!important}.stage{display:block}body{background:#fff}}
 </style>
 </head>
@@ -1672,6 +1680,49 @@ if (CLOUD) {
   cloudLoad();
 }
 renderAcct();
+
+/* ---------- pull down to reload ---------- */
+if (matchMedia("(pointer: coarse)").matches) {
+  document.documentElement.classList.add("ptr-on");
+  const ring = document.createElement("div");
+  ring.className = "ptr"; ring.setAttribute("aria-hidden", "true");
+  ring.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg>`;
+  document.body.append(ring);
+  const GO = 72, MAX = 120, svg = ring.firstChild;
+  let y0 = null, x0 = 0, d = 0, pulling = false, busy = false;
+  const blocked = t => busy || t.closest("input,textarea,select,dialog,.pop,iframe,.inst") || document.querySelector("dialog[open]");
+  const paint = () => {
+    ring.style.transform = `translate(-50%, ${Math.round(d - 52)}px)`;
+    ring.style.opacity = Math.min(1, d / 36);
+    svg.style.transform = `rotate(${Math.round(d * 3.2)}deg)`;
+    ring.classList.toggle("ready", d >= GO);
+  };
+  const reset = () => { d = 0; pulling = false; ring.classList.add("back"); paint(); setTimeout(() => ring.classList.remove("back", "on"), 250); };
+  addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || scrollY > 0 || blocked(e.target)) { y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; d = 0; pulling = false;
+  }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (y0 == null) return;
+    const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (!pulling) {
+      if (dy < -4 || Math.abs(dx) > 12 || scrollY > 0) { y0 = null; return; }
+      if (dy < 10 || Math.abs(dx) > dy) return;
+      pulling = true; ring.classList.remove("back"); ring.classList.add("on");
+    }
+    if (e.cancelable) e.preventDefault();
+    d = Math.min(MAX, (dy - 10) * 0.55); paint();
+  }, { passive: false });
+  addEventListener("touchend", () => {
+    y0 = null; if (!pulling) return;
+    if (d < GO) return reset();
+    if (dirty) { reset(); toast("Save or discard your changes before reloading"); return; }
+    busy = true; d = GO; ring.classList.add("back", "spin"); paint();
+    if (navigator.vibrate) navigator.vibrate(10);
+    setTimeout(() => location.reload(), 350);
+  });
+  addEventListener("touchcancel", () => { y0 = null; if (pulling && !busy) reset(); });
+}
 
 /* ---------- install as an app ---------- */
 if ("serviceWorker" in navigator && VIEW && isSecureContext) {
