@@ -731,7 +731,7 @@ let data = structuredClone(SRC), dirty = false, stale = false;
 let prefs = { mode: "chords", zoom: 1, shift: {}, lyrics: false };
 let editing = false, cur = null, art = null, canSave = null, pulsing = false, edTab = "write";
 const VIEW = document.documentElement.dataset.site === "pages";
-let ytOpen = null;
+let ytOpen = null, mediaSong = null, mediaClosed = false;
 /* GitHub copy: shared setlist in Supabase (see supabase-setup.sql) */
 const CLOUD = (() => { try { const c = VIEW && window.DN_CLOUD; return c?.url && c?.key && window.supabase ? supabase.createClient(c.url, c.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null; } catch (e) { return null; } })();
 let cloudTs = null, editor = false, pass = null;
@@ -824,7 +824,7 @@ const MEDIA_ICON = {
 function mediaSwitch(g) {
   const ls = mediaLinks(g), nv = ls.filter(l => l.kind === "ytv").length, na = ls.length - nv;
   let iv = 0, ia = 0, open = null;
-  const btns = ls.map((l, n) => {
+  const btns = ls.map((l, n) => [l, n]).sort((a, b) => (a[0].kind === "ytv") - (b[0].kind === "ytv")).map(([l, n]) => {
     const yt = l.kind === "ytv", on = ytOpen === `${g.id}|${n}`;
     if (on) open = l;
     const label = yt ? `Video${nv > 1 ? " " + ++iv : ""}` : `Audio${na > 1 ? " " + ++ia : ""}`;
@@ -853,8 +853,17 @@ function renderYt() {
   }
   box.hidden = false;
 }
+function mediaDefault(x) {
+  if (!x) return;
+  const ls = mediaLinks(x.g), sig = x.g.id + " " + ls.map(l => l.href).join(" ");
+  if (sig === mediaSong) return;
+  mediaSong = sig; mediaClosed = false;
+  const ai = ls.findIndex(l => l.kind !== "ytv");
+  ytOpen = ai >= 0 ? `${x.g.id}|${ai}` : null;
+}
 function renderHead() {
   const x = find(cur);
+  mediaDefault(x);
   if (!x) {
     $("#head").innerHTML = `<p class="empty">The setlist is empty. Tap Edit, then Add song.</p>`;
     $("#now").textContent = ""; $("#bb-t").textContent = "No songs"; $("#bb-s").textContent = "";
