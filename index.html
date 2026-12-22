@@ -220,16 +220,14 @@ body.ed-prev #chart{margin-top:12px}
 .pill.lk .i{width:18px;height:18px}
 .pill.lk.yt .i{color:#ff3b30}
 .pill.lk:hover{outline:1px solid var(--or)}
-html[data-site=pages]:not(.can-edit) #edit,html[data-site=pages]:not(.can-edit) #savebar,html[data-site=pages] .data-opts{display:none!important}
+html[data-site=pages]:not(.cloud) #edit,html[data-site=pages]:not(.can-edit) #savebar,html[data-site=pages] .data-opts{display:none!important}
 html:not([data-site=pages]) .acct{display:none!important}
-.acct form{display:grid;gap:8px}
-.acct input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--ground);color:var(--ink);width:100%}
-.acct button{justify-self:start}
-.acct .go{min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#ff4f14;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.acct .go:disabled{opacity:.6}
-.acct .go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .acct p{margin:0}
-.acct .who{overflow-wrap:anywhere;font-weight:700;color:var(--ink)}
+#pw-dlg{width:min(400px,calc(100vw - 24px))}
+#pw-dlg input{width:100%;margin-top:6px;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--rule);background:var(--ground);color:var(--ink)}
+#pw-dlg input[aria-invalid=true]{border-color:#e0a000}
+#pw-err{min-height:1.4em;margin:8px 0 0;font-size:14px;font-weight:600;color:#e0a000}
+#pw-dlg .acts button.go{background:#ff4f14;border-color:#ff4f14}
 #sp{margin:14px 0 2px;max-width:720px;display:grid;gap:8px}
 #sp iframe{display:block;width:100%;border:0;border-radius:12px}
 #yt{margin:14px 0 2px;max-width:720px}
@@ -419,6 +417,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   <div class="acts"><button id="ask-no">Cancel</button><button id="ask-yes" class="del"></button></div>
 </dialog>
 
+<dialog id="pw-dlg" aria-labelledby="pw-t">
+  <form id="pw-form" method="dialog">
+    <h3 id="pw-t">Editor password</h3>
+    <p class="help">Enter the team's editor password to change the setlist.</p>
+    <input type="password" id="pw-in" autocomplete="current-password" aria-label="Editor password" aria-describedby="pw-err" required>
+    <p id="pw-err" role="alert"></p>
+    <div class="acts"><button type="button" id="pw-no">Cancel</button><button type="submit" class="go" id="pw-yes">Unlock editing</button></div>
+  </form>
+</dialog>
+
 <dialog id="paste-dlg">
   <h3>Paste setlist data</h3>
   <p class="help">Paste data copied with “Copy data”. It replaces the songs on this page as unsaved edits.</p>
@@ -444,6 +452,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   "Verse:"              a line ending with a colon starts a section
   "G | D/F# | Em | C"   bars, one chord per bar ("G D" = two chords in one bar)
   "[G]Words [D]here"    chords over lyrics -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script>window.DN_CLOUD = {"url": "https://pwfnuohuwgrykhdgphrj.supabase.co", "key": "sb_publishable_hFPwZFf_-2BTCFt1zAJm9Q_wqfKsAuE"};</script>
 <script type="application/json" id="setlist">{"sets":[{"name":"Set 1","theme":"Mikay and Ate Jane","songs":[{"id":"tayo-na-sama-sama","t":"Tayo na Sama-sama","a":"","key":"D","bpm":"","chart":"Intro:\n1 | 5/7 | 4 | 6m 5\n1 | 5/7 | 4 | b6 5\n\nVerse 1:\n1 | 3m | 4 | 6m 5\n1 | 3m | 4 | 6m 5\n\nPre-chorus:\n2m | 3m | 4 | 5\n2m | 3m | 4 | 5\n\nChorus:\n1 | 3m | 4 | 5\n1 | 3m | 4 | 5\n4 | 5\n4 | 5\n1\n\nInterlude:\n1 | 5/7 | 4 | b6 | 5\n\nVerse 2:\n1 | 6m\n4 | 4/6 | 5\n1 | 6m\n4 | 4/6 | 5\n\nPre-chorus 2:\n2m | 3m\n4 | 5\n2m | 3m\n4 | b6 | b6m | 5\n\nChorus 2:\n1 | 3m | 4 | 5\n1 | 3m | 4 | 5\n4 | 5\n4 | 5\n1\n\nBridge:\n1 | 3m | 4 | 5 (x4)\n\nb7 | 1 | 4 | 5","links":["https://www.youtube.com/watch?v=CizSSO7zk4c&list=RDCizSSO7zk4c&start_radio=1"]},{"id":"ilog-ng-buhay","t":"Ilog ng Buhay","a":"Faith Music Manila","key":"C","bpm":135,"chart":"Verse:\n1 | 3m | 4 | 5\n1 | 3m | 4 | 5\n\nPre Chorus:\n4 | 3m | 2m | 6m\n4 | 3m | 2m | 5\n\nChorus:\n3m | 4 | 6m | 5 | 4\n3m | 4 | 6m | 5\n4 | 3m | 2m | 1\n4 | 3m | 2m | 5\n\nTransition-Bridge:\n3m | 4 | 6m | 5 | 4\n\nBridge:\n2m | 3m | 4 | 1\n2m | 3m | 4 | 5\n\nTransition-Chorus:\n2m | 1 | 4 | 1","links":["https://www.youtube.com/watch?v=Q5GkU9vDf6I&list=RDQ5GkU9vDf6I&start_radio=1"]},{"id":"joyful-noise","t":"Kahanga-hanga","a":"Faithmusic Manila","key":"D","bpm":120,"chart":"Verse:\n1 | 4 | 6m | 5\n1 | 4 | 5 | 5\n\nChorus:\n4 | 1/3 | 2m | 5\n4 | 1/3 | 5 | 5\n\nEnding:\n1 | 4 | 1 | 1","links":["https://www.youtube.com/watch?v=OBdN-5QkxLE&list=RDOBdN-5QkxLE&start_radio=1"]},{"id":"new-song","t":"Papuri Kay Yahweh","a":"Hope Filipino Worship","key":"G","bpm":72,"chart":"Verse:\n1 | 4 | 1 | 5\n\nChorus:\n4 | 1 | 5 | 6m"},{"id":"new-song-2","t":"Ang Lahat Ay Magsasaya","a":"Malayang Pilipino","key":"G","bpm":72,"chart":"Verse:\n1 | 4 | 1 | 5\n\nChorus:\n4 | 1 | 5 | 6m"}]},{"name":"Set 2","theme":"Worship, slow and intimate","songs":[{"id":"heart-of-worship","t":"The Heart of Worship","a":"Matt Redman","key":"D","bpm":70,"chart":"Intro:\n1 | 5/7 | 2m | 5\n\nVerse 1:\n1 | 5/7 | 2m | 5\n1 | 5/7 | 2m | 5\n\nPre-chorus:\n2m | 1/3 | 5 | 2m\n1/3 | 5 | 2m | 1/3\n5 | 2m | 1/3 | 5sus\n5\n\nChorus:\n1 | 52/7 | 2m | 4\n5 | 1 | 52/7 | 2m\n4 | 5 | 1\n\nVerse 2:\n1 | 5/7 | 2m | 5\n1 | 5/7 | 2m | 5\n\nPre-chorus 2:\n2m | 1/3 | 5 | 2m\n1/3 | 5 | 2m | 1/3\n5 | 2m | 1/3 | 5sus\n5\n\nChorus (x2):\n1 | 52/7 | 2m | 4\n5 | 1 | 52/7 | 2m\n4 | 5 | 1\n\nTag:\n4 | 5 | 1\n\nOutro:\n2m | 1/3 | 5 (x4)\n2m | 1/3 | 5 (x3)\n2m | 1/3 | 5 (x4)\n\nEnding:\n1 | 5/7 | 2m | 4 5\n1 | 1"},{"id":"draw-near","t":"Sample: Draw near","a":"Worship team","key":"E","bpm":72,"chart":"Intro:\n1 | 5/7 | 6m | 4\n\nVerse:\n1 | 5/7 | 6m | 4\n\nChorus:\n4 | 1/3 | 5 | 6m\n4 | 1/3 | 5 | 5\n\nBridge:\n6m | 4 | 1 | 5\n6m | 4 | 5sus | 5"},{"id":"holy-ground","t":"Sample: Holy ground","a":"Worship team","key":"C","bpm":68,"chart":"Verse:\n1 | 5/7 | 6m | 4\n1 | 5 | 4 | 4\n\nChorus:\n4 | 1/3 | 5 | 6m\n4 | 1/3 | 5sus 5 | 5\n\nInterlude:\n6m | 4 | 1 | 5"},{"id":"still","t":"Sample: Still","a":"Worship team","key":"Bb","bpm":64,"chart":"Verse:\n1 | 4 | 6m | 5\n1 | 4 | 5 | 5\n\nChorus:\n4 | 1/3 | 2m7 | 5\n4 | 1/3 | 5 | 5"}]},{"name":"Set 3","theme":"Response, altar and closing","songs":[{"id":"i-surrender","t":"Sample: I surrender","a":"Worship team","key":"D","bpm":70,"chart":"Verse:\n1 | 5/7 | 6m | 4\n1 | 5 | 4 | 4\n\nChorus:\n4 | 1 | 5 | 6m\n4 | 1 | 5 | 5\n\nBridge:\n6m | 4 | 1 | 5\n6m | 4 | 5sus | 5"},{"id":"send-me-out","t":"Sample: Send me out","a":"Worship team","key":"G","bpm":124,"chart":"Verse:\n6m | 4 | 1 | 5\n6m | 4 | 5 | 5\n\nChorus:\n4 | 1 | 5 | 6m\n4 | 1 | 5 | 5\n\nOutro:\n4 | 5 | 1 | 1"}]}]}</script>
 
 <script>
@@ -709,8 +719,9 @@ let editing = false, cur = null, art = null, canSave = null, pulsing = false, ed
 const VIEW = document.documentElement.dataset.site === "pages";
 let ytOpen = null;
 /* GitHub copy: shared setlist in Supabase (see supabase-setup.sql) */
-const CLOUD = (() => { try { const c = VIEW && window.DN_CLOUD; return c?.url && c?.key && window.supabase ? supabase.createClient(c.url, c.key) : null; } catch (e) { return null; } })();
-let cloudTs = null, editor = false, userEmail = null;
+const CLOUD = (() => { try { const c = VIEW && window.DN_CLOUD; return c?.url && c?.key && window.supabase ? supabase.createClient(c.url, c.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null; } catch (e) { return null; } })();
+let cloudTs = null, editor = false, pass = null;
+if (CLOUD) document.documentElement.classList.add("cloud");
 
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
@@ -1192,7 +1203,7 @@ $("#smaller").addEventListener("click", () => setZoom(prefs.zoom - .1));
 $("#bigger").addEventListener("click", () => setZoom(prefs.zoom + .1));
 function setLyrics(on) { prefs.lyrics = on; savePrefs(); renderAll(); toast(on ? "Lyrics shown" : "Lyrics hidden"); }
 $("#lyr-sw").addEventListener("click", () => setLyrics(!prefs.lyrics));
-$("#edit").addEventListener("click", () => { if (VIEW && !editor) return; if (editing) tidyNow(); editing = !editing; renderAll(); });
+$("#edit").addEventListener("click", () => { if (VIEW && !editor) { if (CLOUD) askPassword(); return; } if (editing) tidyNow(); editing = !editing; renderAll(); });
 
 function closePop() { $("#pop").hidden = true; $("#aa").setAttribute("aria-expanded", "false"); }
 $("#aa").addEventListener("click", e => { e.stopPropagation(); const o = $("#pop").hidden; $("#pop").hidden = !o; $("#aa").setAttribute("aria-expanded", String(o)); });
@@ -1459,29 +1470,64 @@ const publicCopy = d => ({ ...d, sets: d.sets.map(st => ({ ...st, songs: st.song
 
 function renderAcct() {
   const box = $("#acct"); if (!box) return;
-  if (!CLOUD) { box.innerHTML = ""; return; }
-  box.innerHTML = userEmail
-    ? `<h3>Editing</h3><p class="note">Signed in as <span class="who">${esc(userEmail)}</span>${editor ? "" : ". This email isn't on the editors list yet, so you can view but not edit."}</p><button class="linkish" id="sign-out">Sign out</button>`
-    : `<h3>Editors</h3><form id="sign-in"><input type="email" id="sign-email" autocomplete="email" placeholder="Your email" aria-label="Email" required><button class="go" type="submit">Email me a sign-in link</button></form><p class="note">Only people on the editors list can change the setlist.</p>`;
+  box.innerHTML = CLOUD && editor ? `<h3>Editing</h3><p class="note">Editing is unlocked on this device until you close the tab.</p><button class="linkish" id="lock">Lock editing</button>` : "";
+}
+const sess = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+const TRIES = 5, LOCK_MIN = 5;
+let tries = 0;
+function askPassword() {
+  const until = +store.get("dn-pw-lock") || 0;
+  if (until > Date.now()) { toast(`Too many wrong tries. Try again in ${Math.ceil((until - Date.now()) / 60000)} min.`); return; }
+  tries = 0; $("#pw-in").value = ""; $("#pw-in").setAttribute("aria-invalid", "false"); $("#pw-err").textContent = "";
+  $("#pw-dlg").showModal(); $("#pw-in").focus();
+}
+$("#pw-no").addEventListener("click", () => $("#pw-dlg").close());
+$("#pw-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const p = $("#pw-in").value; if (!p) return;
+  const b = $("#pw-yes"); b.disabled = true; b.textContent = "Checking…";
+  let r = null;
+  try { const res = await CLOUD.rpc("editor_load", { p_pass: p }); if (res.error) throw res.error; r = res.data; } catch (x) { r = { error: "network" }; }
+  b.disabled = false; b.textContent = "Unlock editing";
+  if (r?.ok) {
+    pass = p; sess.set("dn-pass", p); editor = true; tries = 0;
+    document.documentElement.classList.add("can-edit");
+    applyFull(r); $("#pw-dlg").close(); editing = true; renderAcct(); renderAll(); toast("Editing unlocked"); return;
+  }
+  if (r?.error === "network") { $("#pw-err").textContent = "Couldn't check the password. Check your connection and try again."; return; }
+  if (r?.error === "locked") { $("#pw-dlg").close(); toast("Editing is locked for a few minutes after too many wrong tries."); return; }
+  tries++;
+  $("#pw-in").setAttribute("aria-invalid", "true"); $("#pw-in").select();
+  if (tries >= TRIES) { store.set("dn-pw-lock", Date.now() + LOCK_MIN * 60000); $("#pw-dlg").close(); toast(`Too many wrong tries. Try again in ${LOCK_MIN} minutes.`); return; }
+  $("#pw-err").textContent = `Wrong password. ${TRIES - tries} ${TRIES - tries === 1 ? "try" : "tries"} left.`;
+});
+function applyFull(r) {
+  if (!r?.data?.sets) return;
+  cloudTs = r.updated_at; SRC = r.data; BASE = hash(JSON.stringify(SRC));
+  const d = store.get("dn-draft");
+  if (!dirty) data = structuredClone(SRC); else stale = d?.base !== BASE;
+  if (!find(cur)) cur = flat()[0]?.g.id ?? null;
+}
+function lockEditing(msg) {
+  pass = null; sess.set("dn-pass", null); editor = false; editing = false;
+  document.documentElement.classList.remove("can-edit");
+  if (msg) toast(msg);
+  cloudLoad();
 }
 async function cloudLoad() {
   if (!CLOUD) return;
   try {
-    const { data: { session } } = await CLOUD.auth.getSession();
-    userEmail = session?.user?.email || null;
-    editor = false;
-    if (userEmail) {
-      const r = await CLOUD.from("editors").select("email").ilike("email", userEmail).maybeSingle();
-      editor = !!r.data;
-    }
+    pass = pass || sess.get("dn-pass");
+    if (pass) {
+      const { data: r, error } = await CLOUD.rpc("editor_load", { p_pass: pass });
+      if (!error && r?.ok) { editor = true; applyFull(r); }
+      else if (!error && r?.error === "wrong") { pass = null; sess.set("dn-pass", null); editor = false; }
+    } else editor = false;
     document.documentElement.classList.toggle("can-edit", editor);
-    if (!editor && editing) editing = false;
-    const { data: row } = await CLOUD.from("setlist").select("data,updated_at").eq("id", editor ? "full" : "public").maybeSingle();
-    if (row?.data?.sets) {
-      cloudTs = row.updated_at;
-      SRC = row.data; BASE = hash(JSON.stringify(SRC));
-      const d = store.get("dn-draft");
-      if (!dirty) data = structuredClone(SRC); else stale = d?.base !== BASE;
+    if (!editor) {
+      if (editing) editing = false;
+      const { data: row } = await CLOUD.from("setlist").select("data,updated_at").eq("id", "public").maybeSingle();
+      if (row?.data?.sets) applyFull(row);
     }
   } catch (e) {}
   renderAcct(); renderAll();
@@ -1491,30 +1537,22 @@ async function cloudSave() {
   tidyNow();
   $("#save").disabled = true; $("#save").textContent = "Saving…";
   try {
-    const { data: ts, error } = await CLOUD.rpc("save_setlist", { p_full: data, p_public: publicCopy(data), p_base: cloudTs });
+    const { data: r, error } = await CLOUD.rpc("save_setlist", { p_pass: pass, p_full: data, p_public: publicCopy(data), p_base: cloudTs });
     if (error) throw error;
-    cloudTs = ts; SRC = structuredClone(data); BASE = hash(JSON.stringify(SRC));
-    dirty = false; stale = false; store.set("dn-draft", null);
-    toast("Saved for everyone");
-  } catch (e) {
-    const c = String(e?.message || e);
-    if (/conflict/.test(c)) { stale = true; toast("Someone saved a newer version. Your edits are still here: Discard to see theirs, or Save again to replace it with yours."); try { const { data: r } = await CLOUD.from("setlist").select("updated_at").eq("id", "full").maybeSingle(); cloudTs = r?.updated_at ?? null; } catch (x) {} }
-    else if (/not_editor/.test(c)) toast("This email isn't on the editors list.");
+    if (r?.ok) {
+      cloudTs = r.updated_at; SRC = structuredClone(data); BASE = hash(JSON.stringify(SRC));
+      dirty = false; stale = false; store.set("dn-draft", null);
+      toast("Saved for everyone");
+    } else if (r?.error === "conflict") {
+      stale = true; cloudTs = r.updated_at ?? null;
+      toast("Someone saved a newer version. Your edits are still here: Discard to see theirs, or Save again to replace it with yours.");
+    } else if (r?.error === "wrong") { lockEditing("The editor password was changed. Unlock again to save; your edits are still in this browser."); }
     else toast("Couldn't save just now. Your edits are still in this browser.");
-  } finally { $("#save").textContent = "Save"; renderStrip(); }
+  } catch (e) { toast("Couldn't save just now. Your edits are still in this browser."); }
+  finally { $("#save").textContent = "Save"; renderStrip(); }
 }
 if (CLOUD) {
-  $("#pop").addEventListener("submit", async e => {
-    if (e.target.id !== "sign-in") return;
-    e.preventDefault();
-    const email = $("#sign-email").value.trim(); if (!email) return;
-    const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Sending…";
-    const { error } = await CLOUD.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-    b.disabled = false; b.textContent = "Email me a sign-in link";
-    toast(error ? (/rate/i.test(error.message) ? "Too many sign-in emails. Try again in a few minutes." : "Couldn't send the email. Check the address.") : "Check your email for the sign-in link.");
-  });
-  $("#pop").addEventListener("click", async e => { if (e.target.id === "sign-out") { await CLOUD.auth.signOut(); editing = false; closePop(); cloudLoad(); toast("Signed out"); } });
-  CLOUD.auth.onAuthStateChange(ev => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") setTimeout(cloudLoad); });
+  $("#pop").addEventListener("click", e => { if (e.target.id === "lock") { closePop(); lockEditing("Editing locked"); } });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !dirty) cloudLoad(); });
   cloudLoad();
 }
