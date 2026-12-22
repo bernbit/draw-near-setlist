@@ -335,6 +335,7 @@ dialog .acts{margin-top:14px;justify-content:flex-end}
 .inst-txt strong{display:block;font-size:17px}
 .inst-txt span{display:block;font-size:14px;line-height:1.35;color:#c9c9c9}
 .inst-txt svg{width:17px;height:17px;vertical-align:-3px;margin:0 2px}
+.inst-txt b{color:#fff}
 .inst-act{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
 .inst-act button{min-height:42px;padding:0 18px;border:1px solid #3a3a3a;border-radius:999px;background:none;color:#fff;font-weight:700;cursor:pointer}
 .inst-act .go{background:#ff4f14;border-color:#ff4f14}
@@ -1676,28 +1677,56 @@ renderAcct();
 if ("serviceWorker" in navigator && VIEW && isSecureContext) {
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-  const mobile = ios || /android|mobile/i.test(ua);
+  const ua = navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua);
+  const mobile = ios || android || /mobile/i.test(ua);
   const snoozed = () => Date.now() < (+store.get("dn-inst-snooze") || 0);
-  let deferred = null;
-  const showMenu = () => { $("#inst-menu").hidden = standalone() || !(deferred || ios); };
-  const show = () => {
-    if (standalone() || !mobile) return;
-    const box = $("#inst");
-    box.classList.toggle("ios", ios && !deferred);
-    if (ios && !deferred) {
-      $("#inst-t").textContent = "Add Draw Near to your home screen";
-      $("#inst-d").innerHTML = `In Safari, tap Share <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="the Share button"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> then <b>Add to Home Screen</b>.`;
-      $("#inst-no").textContent = "Got it";
+  const ic = (d, label) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}"><path d="${d}"/></svg>`;
+  const SHARE = ic("M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1", "Share");
+  const DOTS_V = `<b aria-label="menu">⋮</b>`, DOTS_H = `<b aria-label="menu">···</b>`, LINES = `<b aria-label="menu">☰</b>`;
+  // Which browser is this, and how does it add a page to the home screen?
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger|TikTok|Snapchat|Twitter|; wv\)/i.test(ua);
+  function steps() {
+    if (inApp) return { t: "Open in your browser to install", d: ios
+      ? `This app's built-in browser can't install it. Tap ${DOTS_H} or the menu, choose <b>Open in Safari</b> (or Chrome), then install from there.`
+      : `This app's built-in browser can't install it. Tap ${DOTS_V} and choose <b>Open in Chrome</b> (or your browser), then install from there.` };
+    if (ios) {
+      if (/CriOS/i.test(ua)) return { t: "Add to your home screen", d: `In Chrome, tap Share ${SHARE} next to the address bar, then <b>Add to Home Screen</b>. Scroll down the list if you don't see it.` };
+      if (/FxiOS/i.test(ua)) return { t: "Add to your home screen", d: `In Firefox, tap ${LINES}, then <b>Share</b>, then <b>Add to Home Screen</b>.` };
+      if (/EdgiOS/i.test(ua)) return { t: "Add to your home screen", d: `In Edge, tap ${DOTS_H}, then <b>Share</b>, then <b>Add to Home Screen</b>.` };
+      if (/OPiOS|OPT\//i.test(ua)) return { t: "Add to your home screen", d: `In Opera, tap Share ${SHARE}, then <b>Add to Home Screen</b>.` };
+      if (/Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA\//i.test(ua)) return { t: "Add to your home screen", d: `In Safari, tap Share ${SHARE} (on newer iPhones it's inside the ${DOTS_H} menu), then <b>Add to Home Screen</b>.` };
+      return { t: "Add to your home screen", d: `Tap Share ${SHARE} in your browser, then <b>Add to Home Screen</b>. If you can't find it, open this page in Safari.` };
     }
+    if (android) {
+      if (/SamsungBrowser/i.test(ua)) return { t: "Install Draw Near", d: `In Samsung Internet, tap ${LINES}, then <b>Add page to</b>, then <b>Home screen</b>.` };
+      if (/Firefox/i.test(ua)) return { t: "Install Draw Near", d: `In Firefox, tap ${DOTS_V}, then <b>Add app to Home screen</b> (or <b>Install</b>).` };
+      if (/EdgA/i.test(ua)) return { t: "Install Draw Near", d: `In Edge, tap ${DOTS_H}, then <b>Add to phone</b>.` };
+      if (/OPR|Opera/i.test(ua)) return { t: "Install Draw Near", d: `In Opera, tap ${DOTS_V}, then <b>Add to Home screen</b>.` };
+      return { t: "Install Draw Near", d: `In Chrome, tap ${DOTS_V} at the top right, then <b>Add to home screen</b> or <b>Install app</b>.` };
+    }
+    return null;
+  }
+  let deferred = null;
+  const canHelp = () => !standalone() && mobile && (deferred || steps());
+  const showMenu = () => { $("#inst-menu").hidden = !canHelp(); };
+  const show = () => {
+    if (!canHelp()) return;
+    const box = $("#inst"), manual = !deferred, g = manual ? steps() : null;
+    box.classList.toggle("ios", manual);
+    $("#inst-t").textContent = manual ? g.t : "Install Draw Near";
+    $("#inst-d")[manual ? "innerHTML" : "textContent"] = manual ? g.d : "Open the setlist from your home screen, full screen, even without signal.";
+    $("#inst-no").textContent = manual ? "Got it" : "Not now";
     box.hidden = false;
   };
   addEventListener("beforeinstallprompt", e => {
     e.preventDefault(); deferred = e; showMenu();
-    if (!snoozed()) setTimeout(show, 2500);
+    if (!snoozed() && $("#inst").hidden === false) show();
   });
   addEventListener("appinstalled", () => { deferred = null; $("#inst").hidden = true; showMenu(); toast("Installed. Open Draw Near from your home screen"); });
-  if (ios && !standalone() && !snoozed()) setTimeout(show, 2500);
+  // Give the browser's own install offer a moment to arrive before falling back to written steps.
+  if (mobile && !standalone() && !snoozed()) setTimeout(show, 3000);
   showMenu();
   $("#inst-no").addEventListener("click", () => { $("#inst").hidden = true; store.set("dn-inst-snooze", Date.now() + 7 * 864e5); });
   $("#inst-yes").addEventListener("click", async () => {
