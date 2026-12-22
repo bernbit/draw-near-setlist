@@ -302,14 +302,38 @@ html:not([data-site=pages]) .acct{display:none!important}
 .media-row .inp input{padding-right:98px}
 .media-row .inp:has(.eye2[aria-pressed=false]) input{color:var(--mute);text-decoration:line-through}
 .loff{font-size:13px;font-weight:600;color:var(--mute)}
+.med{display:grid;gap:10px}
+.mcard{border:1px solid var(--rule);border-radius:14px;padding:12px 12px 12px 14px}
+.mhead{display:flex;align-items:center;gap:12px}
+.mic{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:10px;background:var(--cell)}
+.mic svg{width:18px;height:18px}
+.mic.video{color:#ff0033}.mic.listen{color:#1db954}.mic.practice{color:#ff9f43}
+.mtt{flex:1;display:grid;min-width:0}
+.mtt b{font-size:15px}
+.mtt small{font-size:12.5px;font-weight:600;color:var(--mute)}
+.mcard.off .mic{opacity:.45}.mcard.off .mtt b{color:var(--mute)}
+.mbody{display:grid;gap:6px;margin-top:12px}
+.moff{margin:10px 0 0;font-size:13px;font-weight:600;color:var(--mute)}
+.mnote{font-size:12.5px;font-weight:600;color:var(--mute)}
+.msearch{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--or);text-decoration:none;padding:4px 0}
+.msearch svg{width:15px;height:15px;flex:none}
+.msearch:hover{text-decoration:underline}
+.msw{position:relative;width:46px;height:28px;flex:none;border:0;border-radius:999px;background:var(--rule);cursor:pointer;transition:background .2s}
+.msw span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,1.4,.6,1)}
+.msw[aria-checked=true]{background:#ff4f14}
+.msw[aria-checked=true] span{transform:translateX(18px)}
+@media(prefers-reduced-motion:reduce){.msw,.msw span{transition:none}}
 .au-ed{display:grid;gap:6px;margin-top:4px}
 .au-ed .lbl{font-size:14px;font-weight:700}
 .au-ed .lbl small{font-weight:600;color:var(--mute)}
-.audrop{display:flex;align-items:center;gap:12px;padding:14px;border:2px dashed var(--rule);border-radius:14px;cursor:pointer}
+.ed .audrop{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1.5px dashed var(--rule);border-radius:12px;cursor:pointer}
+.aup{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;background:var(--or);color:#fff}
+.audrop .aup svg{width:18px;height:18px;color:#fff}
 .audrop:hover,.audrop:focus-visible,.audrop.over{border-color:var(--or);background:color-mix(in srgb,var(--or) 8%,transparent)}
 .audrop svg{width:26px;height:26px;flex:none;color:var(--or)}
-.audrop b{display:block;font-size:15px}
-.audrop small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.audrop b{display:block;font-size:15px;color:var(--or)}
+.audrop > span:last-child{display:grid;gap:1px}
+.ed .audrop small{display:block;font-size:12.5px;font-weight:600;color:var(--mute);line-height:1.35}
 .aufile{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;border-radius:12px;background:var(--ground)}
 .aufile svg{width:20px;height:20px;color:var(--or);flex:none}
 .aufile .aun{flex:1 1 160px;font-weight:700;overflow-wrap:anywhere}
@@ -924,7 +948,18 @@ function renderOrder() {
 }
 
 const isOff = (g, l) => Array.isArray(g.linksOff) && g.linksOff.includes(l.href);
-const mediaLinks = g => songLinks(g).filter(l => (l.kind === "ytv" || l.embed) && !isOff(g, l));
+function mediaParts(g) {
+  let video = "", listen = ""; const other = [];
+  for (const v of (Array.isArray(g.links) ? g.links : []).filter(v => v && v.trim())) {
+    const l = linkInfo(v);
+    if (!video && l?.kind === "ytv") video = v; else if (!listen && l?.embed) listen = v; else other.push(v);
+  }
+  return { video, listen, other };
+}
+function setParts(g, p) { const ls = [p.video, p.listen, ...p.other].map(v => (v || "").trim()).filter(Boolean); if (ls.length) g.links = ls; else delete g.links; }
+const videoOn = g => g.videoOn ?? true;
+const listenOn = g => g.listenOn ?? !!mediaParts(g).listen;
+const mediaLinks = g => songLinks(g).filter(l => ((l.kind === "ytv" && videoOn(g)) || (l.embed && listenOn(g))) && !isOff(g, l));
 const MEDIA_ICON = {
   pr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>',
   yt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
@@ -942,8 +977,8 @@ function mediaSwitch(g) {
   });
   const pr = (k, cls, icon, label, title) => `<button class="${cls}" data-media="${k}" aria-pressed="${ytOpen === `${g.id}|${k}`}" title="${title}">${icon}${label}</button>`;
   const vids = btns.filter((b, i) => b.includes('class="v"')), auds = btns.filter(b => !b.includes('class="v"'));
-  const all = (vids.length ? vids.join("") : pr("ev", "v nomedia", MEDIA_ICON.yt, "Video", "No video yet"))
-    + (auds.length ? auds.join("") : pr("el", "a nomedia", MEDIA_ICON.au, "Listen", "No audio link yet"))
+  const all = (vids.length ? vids.join("") : videoOn(g) ? pr("ev", "v nomedia", MEDIA_ICON.yt, "Video", "No video yet") : "")
+    + (auds.length ? auds.join("") : listenOn(g) ? pr("el", "a nomedia", MEDIA_ICON.au, "Listen", "No audio link yet") : "")
     + pr("p", hasPractice(g) ? "pr" : "pr nomedia", MEDIA_ICON.pr, "Practice", hasPractice(g) ? "Your audio file, follows the song key" : "No practice track yet");
   return `<div class="lsn"><div class="seg" role="group" aria-label="Play the reference">${all}</div></div>`;
 }
@@ -957,8 +992,8 @@ function emptyMedia(g, k) {
   const can = editor || !VIEW;
   const add = (what, label, icon = PLUS_I) => `<button class="ybtn mt-add" data-add="${what}">${can ? icon : LOCK_I}${label}</button>`;
   const find = (href, label) => q ? `<a class="ybtn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${SEARCH_I}${label}</a>` : "";
-  const c = k === "ev" ? { cls: "v", icon: MEDIA_ICON.yt, h: "No video yet", p: "Add a YouTube link and the band can watch the song right here.", b: find(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "Search YouTube") + add("links", "Add YouTube link") }
-    : k === "el" ? { cls: "a", icon: MEDIA_ICON.au, h: "No audio link yet", p: "Add a Spotify or Apple Music link to play the song here, audio only.", b: find(`https://open.spotify.com/search/${encodeURIComponent(q)}`, "Search Spotify") + add("links", "Add Spotify link") }
+  const c = k === "ev" ? { cls: "v", icon: MEDIA_ICON.yt, h: "No video yet", p: "Add a YouTube link and the band can watch the song right here.", b: find(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "Search YouTube") + add("video", "Add YouTube link") }
+    : k === "el" ? { cls: "a", icon: MEDIA_ICON.au, h: "No audio link yet", p: "Add a Spotify or Apple Music link to play the song here, audio only.", b: find(`https://open.spotify.com/search/${encodeURIComponent(q)}`, "Search Spotify") + add("listen", "Add Spotify link") }
     : null;
   if (!c) {
     const bars = Array.from({ length: 56 }, (_, i) => { const h = 18 + Math.round(70 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21 + 1))); return `<i style="height:${h}%"></i>`; }).join("");
@@ -1147,6 +1182,30 @@ async function renderMatch(g) {
   box.hidden = false;
 
 }
+let extraLink = false;
+const CLEAR_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function mediaEd(g) {
+  const p = mediaParts(g), q = [g.t, g.a].filter(Boolean).join(" ").trim();
+  const card = (k, on, icon, title, sub, ph, searchName, searchHref) => {
+    const v = p[k], li = v ? linkInfo(v) : null, n = (g.links || []).indexOf(v);
+    const body = !on ? `<p class="moff">${v ? "Off. The link is kept, but the" : "Off. The"} ${title} tab is hidden on this song.</p>`
+      : `<div class="mbody"><span class="inp"><input type="url" inputmode="url" data-mf="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${title} link" autocomplete="off" autocapitalize="off" spellcheck="false">${v ? `<button type="button" class="eye" data-mclear="${k}" aria-label="Remove the ${title.toLowerCase()} link" title="Remove link">${CLEAR_I}</button>` : ""}</span>
+        ${v ? linkHintM(li, g.linkMeta?.[li?.href], n) : q ? `<a class="msearch" href="${esc(searchHref)}" target="_blank" rel="noopener noreferrer">${SEARCH_I}Search ${searchName} for “${esc(q)}”</a>` : ""}</div>`;
+    return `<div class="mcard${on ? "" : " off"}"><div class="mhead"><span class="mic ${k}">${icon}</span><span class="mtt"><b>${title}</b><small>${sub}</small></span>
+      <button type="button" class="msw" role="switch" aria-checked="${on}" data-msw="${k}" aria-label="${title} tab on this song"><span></span></button></div>${body}</div>`;
+  };
+  return `<div class="med" role="group" aria-label="Video, Listen and Practice">
+    ${card("video", videoOn(g), MEDIA_ICON.yt, "Video", "YouTube link", "Paste a YouTube link", "YouTube", `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`)}
+    ${card("listen", listenOn(g), MEDIA_ICON.au, "Listen", "Spotify or Apple Music link", "Paste a Spotify link", "Spotify", `https://open.spotify.com/search/${encodeURIComponent(q)}`)}
+    <div class="mcard"><div class="mhead"><span class="mic practice">${MEDIA_ICON.pr}</span><span class="mtt"><b>Practice</b><small>MP3 that follows the song key</small></span></div><div class="mbody" id="au-ed"></div></div>
+  </div>
+  <div class="links-ed" role="group" aria-labelledby="links-l">
+    <span id="links-l">Other links <small>chord sheets, lyrics, anything else</small></span>
+    ${[...p.other, ...(extraLink ? [""] : [])].map((v, i) => { const bad = v && !linkInfo(v);
+      return `<div class="lrow"><span class="inp"><input type="url" inputmode="url" data-ol="${i}" value="${esc(v)}" placeholder="Paste a link" aria-label="Other link ${i + 1}"${bad ? " aria-invalid" : ""} autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" data-olx="${i}" aria-label="Remove link ${i + 1}" title="Remove link">${CLEAR_I}</button></span>${bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : ""}</div>`; }).join("")}
+    <button type="button" class="addl" id="add-link">+ Add a link</button>
+  </div>`;
+}
 function renderEditor() {
   const x = find(cur);
   if (!editing || !x) { $("#editor").innerHTML = ""; return; }
@@ -1161,16 +1220,7 @@ function renderEditor() {
       <div class="fld"><label for="ed-bpm"><span>BPM ${g.bpmOn ? `<small>(shown)</small>` : `<small>(hidden)</small>`}</span></label><span class="inp"><input id="ed-bpm" type="number" inputmode="numeric" min="30" max="240" placeholder="—" value="${esc(g.bpm)}"><button type="button" class="eye" id="ed-bpm-on" aria-pressed="${!!g.bpmOn}" title="${g.bpmOn ? "Hide BPM" : "Show BPM"}" aria-label="Show BPM on this song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${g.bpmOn ? "" : `<path d="M3 3l18 18"/>`}</svg></button></span></div>
       <label>Set<select id="ed-set">${data.sets.map((s, k) => `<option value="${k}"${k === i ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
     </div>
-    <div class="links-ed" role="group" aria-labelledby="links-l">
-      <span id="links-l">Links <small>YouTube for video, Spotify for audio, or any link</small></span>
-      ${(g.links?.length ? g.links : [""]).map((v, n) => {
-        const bad = v.trim() && !linkInfo(v), li = !bad && v.trim() ? linkInfo(v) : null, media = li && (li.kind === "ytv" || li.embed), off = media && isOff(g, li);
-        return `<div class="lrow${media ? " media-row" : ""}"><span class="inp">${media ? `<button type="button" class="eye eye2" data-linkoff="${n}" aria-pressed="${!off}" aria-label="${off ? "Show" : "Hide"} this ${li.kind === "ytv" ? "video" : "audio"} on the page" title="${off ? "Hidden on the page. Tap to show" : "Shown on the page. Tap to hide"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${off ? `<path d="M3 3l18 18"/>` : ""}</svg></button>` : ""}<input type="url" inputmode="url" data-link="${n}" value="${esc(v)}" placeholder="Paste a link" aria-label="Link ${n + 1}"${bad ? " aria-invalid" : ""} autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" data-unlink="${n}" aria-label="Remove link ${n + 1}" title="Remove link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>${bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : off ? `<small class="loff">${li.kind === "ytv" ? "Video" : "Audio"} hidden on the page. Tap the eye to show it again.</small>` : linkHintM(li, g.linkMeta?.[li?.href], n)}</div>`;
-      }).join("")}
-      <button type="button" class="addl" id="add-link">+ Add another link</button>
-      <p class="match" id="match" hidden></p>
-    </div>
-    <div class="au-ed" id="au-ed"></div>
+    ${mediaEd(g)}
     <div class="ed-tabs"><span id="chart-l">Chart</span><div class="tabs" role="tablist" aria-labelledby="chart-l">
       <button role="tab" id="tab-w" aria-selected="${edTab === "write"}" aria-controls="ed-chart">Write</button>
       <button role="tab" id="tab-p" aria-selected="${edTab === "preview"}" aria-controls="chart">Preview</button></div></div>
@@ -1203,7 +1253,6 @@ We sing</code><span class="ar" aria-hidden="true">→</span><div><code>[1]We [5]
     if (m && h && cur === g.id && g.links?.[n] === v) { if (m.blocked) h.className = "lerr"; h.innerHTML = foundLine(m); }
   });
   renderAudioEd(g);
-  renderMatch(g);
 }
 
 function renderStrip() {
@@ -1316,13 +1365,13 @@ function paintUpload() {
 function renderAudioEd(g) {
   const box = $("#au-ed"); if (!box) return;
   const a = g.audio, up = upload && upload.songId === g.id;
-  if (!CLOUD || !editor) { box.innerHTML = `<span class="lbl">Audio file</span><p class="help">Uploading audio needs the online setlist with editing unlocked.</p>`; return; }
-  box.innerHTML = `<span class="lbl" id="au-l">Audio file <small>for practice, with key change</small></span>
-    ${up ? `<div class="aufile up"><span class="aun">Uploading ${esc(upload.name)}</span><progress id="au-prog" max="100" value="${upload.pct}"></progress><span id="au-pct">${upload.pct}%</span><button type="button" class="linkish" id="au-cancel">Cancel</button></div>`
+  if (!CLOUD || !editor) { box.innerHTML = `<p class="moff">Uploading needs the online setlist with editing unlocked.</p>`; return; }
+  box.innerHTML = `${up ? `<div class="aufile up"><span class="aun">Uploading ${esc(upload.name)}</span><progress id="au-prog" max="100" value="${upload.pct}"></progress><span id="au-pct">${upload.pct}%</span><button type="button" class="linkish" id="au-cancel">Cancel</button></div>`
       : a ? `<div class="aufile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
           <span class="aun">${esc(typeof a === "string" ? a.replace(/^audio\//, "") : a.name)}${typeof a === "object" && a.size ? ` <small>${fmtSize(a.size)}${sessionUploads.has(a.path) ? " · not saved yet" : ""}</small>` : ""}</span>
           <button type="button" class="linkish" id="au-replace">Replace</button><button type="button" class="linkish danger" id="au-remove">Remove</button></div>`
-      : `<label class="audrop" id="au-drop" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span><b>Upload audio</b> or drop a file here<small>MP3, WAV, M4A, OGG or FLAC, up to 50 MB. Only recordings your team may share: everyone with the link can play it.</small></span></label>`}
+      : `<label class="audrop" id="au-drop" tabindex="0"><span class="aup">${UP_I}</span><span><b>Upload MP3</b><small>or drop it here · MP3, M4A or WAV, up to 50 MB</small></span></label>
+        <small class="mnote">Anyone with the setlist link can play it, so use recordings your team may share.</small>`}
     <input type="file" id="au-pick" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.webm,.flac" hidden>`;
 }
 async function flushAudioDeletes() {
@@ -1499,14 +1548,16 @@ $("#head").addEventListener("click", e => {
 let pendingAdd = null;
 function goAdd(what) {
   pendingAdd = null;
-  if (!editing) { mediaSong = null; editing = true; renderAll(); }
+  const g = find(cur)?.g; if (!g) return;
+  if (what === "listen" && !listenOn(g)) { g.listenOn = true; markDirty(); }
+  if (what === "video" && !videoOn(g)) { g.videoOn = true; markDirty(); }
+  mediaSong = null; editing = true; renderAll();
   requestAnimationFrame(() => {
-    const t = what === "audio" ? $("#au-ed") : $(".links-ed");
+    const t = what === "audio" ? $("#au-ed")?.closest(".mcard") : $(`[data-mf="${what}"]`)?.closest(".mcard");
     if (!t) return;
     t.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash");
-    if (what === "links") { const ins = [...t.querySelectorAll("input")]; const empty = ins.find(i => !i.value.trim()); if (empty) empty.focus({ preventScroll: true }); else { $("#add-link")?.click(); requestAnimationFrame(() => { const n = [...document.querySelectorAll(".links-ed input")].find(i => !i.value.trim()); n?.focus({ preventScroll: true }); }); } }
-    else t.querySelector("#au-drop")?.focus({ preventScroll: true });
+    (what === "audio" ? $("#au-drop") : $(`[data-mf="${what}"]`))?.focus({ preventScroll: true });
   });
 }
 $("#yt").addEventListener("click", e => {
@@ -1683,9 +1734,8 @@ $("#editor").addEventListener("input", e => {
   if (id === "ed-t") { g.t = e.target.value; renderOrder(); renderHead(); }
   else if (id === "ed-a") { g.a = e.target.value; renderHead(); }
   else if (id === "ed-bpm") { g.bpm = e.target.value ? +e.target.value : ""; renderOrder(); renderHead(); }
-  else if (e.target.dataset.link != null) {
-    g.links = Array.isArray(g.links) ? g.links : [];
-    g.links[+e.target.dataset.link] = e.target.value; renderHead();
+  else if (e.target.dataset.mf || e.target.dataset.ol != null) {
+    if (/^insertFrom(Paste|Drop)/.test(e.inputType || "")) e.target.dispatchEvent(new Event("change", { bubbles: true }));
   }
   else if (id === "ed-chart") {
     g.chart = e.target.value;
@@ -1718,16 +1768,29 @@ $("#editor").addEventListener("change", e => {
 $("#editor").addEventListener("change", e => {
   const x = find(cur); if (!x) return;
   if (e.target.id === "ed-chart") { tidyNow(); return; }
-  if (e.target.dataset.link != null) {
-    const g = x.g, n = +e.target.dataset.link, row = e.target.closest(".lrow");
-    let v = fixUrl(e.target.value); const li0 = v && linkInfo(v); if (li0?.kind === "ytv") v = li0.href;
-    g.links = Array.isArray(g.links) ? g.links : []; g.links[n] = v; e.target.value = v;
-    const bad = !!v && !linkInfo(v);
-    e.target.toggleAttribute("aria-invalid", bad);
-    row.querySelectorAll(".lerr,.lok").forEach(n => n.remove());
-    row.insertAdjacentHTML("beforeend", bad ? `<small class="lerr">This doesn't look like a web link. Start it with https://</small>` : linkHint(v && linkInfo(v)));
-    row.querySelectorAll(".lok").forEach(h => h.dataset.lhint = n);
-    markDirty(); renderHead(); renderMatch(g); fillMeta(g, n); return;
+  if (e.target.dataset.mf) {
+    const g = x.g, k = e.target.dataset.mf, box = e.target.closest(".mbody");
+    let v = fixUrl(e.target.value); const li = v && linkInfo(v);
+    box.querySelectorAll(".lerr").forEach(n => n.remove());
+    if (v && !(k === "video" ? li?.kind === "ytv" : li?.embed)) {
+      e.target.setAttribute("aria-invalid", "");
+      e.target.closest(".inp").insertAdjacentHTML("afterend", `<small class="lerr">${k === "video" ? "Paste a YouTube video link, like youtube.com/watch?v=…" : "Paste a Spotify or Apple Music song link"}</small>`);
+      return;
+    }
+    if (li?.kind === "ytv") v = li.href;
+    const p = mediaParts(g); p[k] = v; setParts(g, p);
+    mediaSong = null; markDirty(); renderHead(); renderEditor();
+    if (v) fillMeta(g, g.links.indexOf(v));
+    return;
+  }
+  if (e.target.dataset.ol != null) {
+    const g = x.g, i = +e.target.dataset.ol, v = fixUrl(e.target.value), row = e.target.closest(".lrow");
+    row.querySelectorAll(".lerr").forEach(n => n.remove());
+    if (v && !linkInfo(v)) { e.target.setAttribute("aria-invalid", ""); row.insertAdjacentHTML("beforeend", `<small class="lerr">This doesn't look like a web link. Start it with https://</small>`); return; }
+    const p = mediaParts(g); if (v) p.other[i] = v; else p.other.splice(i, 1);
+    extraLink = false; setParts(g, p); mediaSong = null; markDirty(); renderHead(); renderEditor();
+    if (v) fillMeta(g, g.links.indexOf(v));
+    return;
   }
   if (e.target.id === "ed-key") { x.g.key = e.target.value; prefs.shift[x.g.id] = 0; savePrefs(); markDirty(); renderOrder(); renderHead(); renderChart(); }
   if (e.target.id === "ed-set") {
@@ -1739,25 +1802,18 @@ $("#editor").addEventListener("change", e => {
 $("#editor").addEventListener("click", e => {
   const x = find(cur); if (!x) return;
   if (e.target.id === "tidy-undo") { undoTidyNow(); return; }
-  if (e.target.id === "add-link") {
-    const g = x.g; g.links = (g.links || []).filter(l => l.trim()); g.links.push("");
-    renderEditor(); $(`[data-link="${g.links.length - 1}"]`)?.focus(); return;
+  if (e.target.id === "add-link") { extraLink = true; renderEditor(); const ins = document.querySelectorAll("[data-ol]"); ins[ins.length - 1]?.focus(); return; }
+  const ms = e.target.closest("[data-msw]");
+  if (ms) {
+    const g = x.g, k = ms.dataset.msw, on = k === "video" ? videoOn(g) : listenOn(g);
+    g[k + "On"] = !on; mediaSong = null; markDirty(); renderHead(); renderEditor();
+    if (!on) $(`[data-mf="${k}"]`)?.focus(); else $(`[data-msw="${k}"]`)?.focus();
+    return;
   }
-  const lo = e.target.closest("[data-linkoff]");
-  if (lo) {
-    const g = x.g, li = linkInfo(g.links?.[+lo.dataset.linkoff] || ""); if (!li) return;
-    const off = new Set((g.linksOff || []).filter(h => (g.links || []).some(v => linkInfo(v)?.href === h)));
-    off.has(li.href) ? off.delete(li.href) : off.add(li.href);
-    if (off.size) g.linksOff = [...off]; else delete g.linksOff;
-    mediaSong = null; markDirty(); renderHead(); renderEditor();
-    toast(off.has(li.href) ? `${li.kind === "ytv" ? "Video" : "Audio"} hidden on the page` : `${li.kind === "ytv" ? "Video" : "Audio"} shown on the page`); return;
-  }
-  const ul = e.target.closest("[data-unlink]");
-  if (ul) {
-    const g = x.g; (g.links || []).splice(+ul.dataset.unlink, 1);
-    if (!g.links?.some(l => l.trim())) delete g.links;
-    markDirty(); renderHead(); renderEditor(); toast("Link removed"); return;
-  }
+  const mc = e.target.closest("[data-mclear]");
+  if (mc) { const g = x.g, p = mediaParts(g); p[mc.dataset.mclear] = ""; setParts(g, p); mediaSong = null; markDirty(); renderHead(); renderEditor(); $(`[data-mf="${mc.dataset.mclear}"]`)?.focus(); toast("Link removed"); return; }
+  const ox = e.target.closest("[data-olx]");
+  if (ox) { const g = x.g, p = mediaParts(g), i = +ox.dataset.olx; if (i < p.other.length) { p.other.splice(i, 1); setParts(g, p); markDirty(); renderHead(); toast("Link removed"); } extraLink = false; renderEditor(); return; }
   if (e.target.id === "tab-w" || e.target.id === "tab-p") {
     if (e.target.id === "tab-p") tidyNow();
     edTab = e.target.id === "tab-p" ? "preview" : "write";
