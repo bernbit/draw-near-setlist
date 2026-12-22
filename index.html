@@ -277,8 +277,18 @@ html:not([data-site=pages]) .acct{display:none!important}
 .mt strong{display:block;font-size:16px;margin:2px 0 4px}
 .mt p{margin:0;color:var(--mute);font-size:14px;line-height:1.45;max-width:46ch}
 .mt-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.mt-b .add{background:var(--or);border-color:var(--or);color:#fff}
-.mt-b .add:hover{filter:brightness(1.08)}
+.mt-b .mt-add{background:var(--or);border-color:var(--or);color:#fff}
+.mt-b .mt-add:hover{filter:brightness(1.08)}
+.mt-b{align-items:center}
+.mt-b small{color:var(--mute);font-size:12.5px}
+.mt-pr{display:block;padding:18px}
+.mt-pr strong{font-size:17px;margin:14px 0 4px}
+.mt-wave{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--cell)}
+.mt-play{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:var(--rule);color:var(--mute)}
+.mt-play svg{width:18px;height:18px;margin-left:2px}
+.mt-bars{flex:1;display:flex;align-items:center;gap:2px;height:36px;min-width:0;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 70%,transparent);mask:linear-gradient(90deg,#000 70%,transparent)}
+.mt-bars i{flex:1;min-width:2px;border-radius:2px;background:var(--rule)}
+.mt-pr .mt-b{margin-top:14px}
 @keyframes mt-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(max-width:420px){.mt{padding:14px;gap:12px}.mt-i{width:38px;height:38px}}
 .flash{animation:flash 1.4s ease-out}
@@ -940,15 +950,24 @@ function mediaSwitch(g) {
 const playerBar = (l, name) => `<div class="ybar"><a class="ybtn" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open in ${esc(name)}</a><button class="ybtn" id="yt-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button></div>`;
 const LOCK_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const SEARCH_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+const UP_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>';
 const PLUS_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function emptyMedia(g, k) {
   const q = [g.t, g.a].filter(Boolean).join(" ").trim();
-  const add = (what, label) => `<button class="ybtn add" data-add="${what}">${editor || !VIEW ? PLUS_I : LOCK_I}${label}</button>`;
+  const can = editor || !VIEW;
+  const add = (what, label, icon = PLUS_I) => `<button class="ybtn mt-add" data-add="${what}">${can ? icon : LOCK_I}${label}</button>`;
   const find = (href, label) => q ? `<a class="ybtn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${SEARCH_I}${label}</a>` : "";
   const c = k === "ev" ? { cls: "v", icon: MEDIA_ICON.yt, h: "No video yet", p: "Add a YouTube link and the band can watch the song right here.", b: find(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "Search YouTube") + add("links", "Add YouTube link") }
     : k === "el" ? { cls: "a", icon: MEDIA_ICON.au, h: "No audio link yet", p: "Add a Spotify or Apple Music link to play the song here, audio only.", b: find(`https://open.spotify.com/search/${encodeURIComponent(q)}`, "Search Spotify") + add("links", "Add Spotify link") }
-    : { cls: "pr", icon: MEDIA_ICON.pr, h: "No practice track yet", p: "Upload a recording your team made or has permission to share. It plays in whatever key the chart is in.", b: add("audio", "Upload audio") };
-  return `<div class="mt ${c.cls}"><span class="mt-i">${c.icon}</span><div><strong>${c.h}</strong><p>${c.p}${editor || !VIEW ? "" : " Adding needs the editor password."}</p><div class="mt-b">${c.b}</div></div></div>`;
+    : null;
+  if (!c) {
+    const bars = Array.from({ length: 56 }, (_, i) => { const h = 18 + Math.round(70 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21 + 1))); return `<i style="height:${h}%"></i>`; }).join("");
+    return `<div class="mt mt-pr"><div class="mt-wave" aria-hidden="true"><span class="mt-play">${MEDIA_ICON.yt}</span><span class="mt-bars">${bars}</span></div>
+      <strong>Upload the song's MP3</strong>
+      <p>Practise along right here. It follows the Key buttons, so the song plays in whatever key you choose.</p>
+      <div class="mt-b">${add("audio", "Upload MP3", UP_I)}<small>${can ? "MP3, M4A or WAV · up to 50 MB" : "Editors only · asks for the password"}</small></div></div>`;
+  }
+  return `<div class="mt ${c.cls}"><span class="mt-i">${c.icon}</span><div><strong>${c.h}</strong><p>${c.p}${can ? "" : " Adding needs the editor password."}</p><div class="mt-b">${c.b}</div></div></div>`;
 }
 function renderYt() {
   const box = $("#yt"), x = find(cur);
