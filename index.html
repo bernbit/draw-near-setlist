@@ -164,9 +164,29 @@ body.has-save{padding-bottom:96px}
 .chart{margin-top:4px}
 .sec{margin-top:20px;scroll-margin-top:calc(var(--tbh,64px) + 12px)}
 .sec>h4{margin:0 0 6px;font-weight:800;font-stretch:110%;font-size:14px;color:var(--or)}
-.row{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));border-left:3px solid var(--ink)}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.row>.cell:first-child{border-left:3px solid var(--ink)}
 .row+.row{margin-top:6px}
 .cell{border-right:3px solid var(--ink);background:var(--cell);padding:.35em .45em;display:flex;flex-wrap:wrap;gap:0 .5em;align-items:baseline;font-weight:750;font-stretch:82%;font-size:var(--cs);line-height:1.15;min-height:calc(var(--cs) * 1.15 + .7em)}
+.kchg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:16px 0 4px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--or) 13%,transparent);color:var(--ink);font-weight:700;font-size:15px}
+.kchg svg{width:18px;height:18px;flex:none;color:var(--or)}
+.kchg b{color:var(--or);font-weight:800}
+.kbadge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--or) 16%,transparent);color:var(--ink);font-size:12px;font-weight:700;vertical-align:1px}
+.kchg small{font-size:13px;font-weight:600;color:var(--mute)}
+.cell.split{flex-wrap:nowrap;align-items:stretch;gap:.3em;padding-left:0;padding-right:.25em}
+.subs{flex:1;min-width:0;display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));align-items:baseline}
+.sub{position:relative;min-width:0;padding:0 .2em 0 .45em;white-space:nowrap}
+.sub+.sub::before{content:"";position:absolute;left:0;top:22%;height:56%;width:1.5px;border-radius:1px;background:var(--mute);opacity:.55}
+.cell.stack .subs{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:.15em}
+.cell.stack .sub:nth-child(odd)::before{display:none}
+.cell.stack1 .subs{grid-template-columns:minmax(0,1fr)}
+.cell.stack1 .sub::before{display:none}
+.cell.stack{font-size:calc(var(--cs) * .74)}
+.cell.stack1{font-size:calc(var(--cs) * .82)}
+.cell.stack .sub{font-stretch:70%;padding-left:.35em}
+.cell.tight{font-size:calc(var(--cs) * .8)}
+.cell.tight .sub{padding-left:.35em;font-stretch:70%}
+.cell.split .ann{align-self:center;white-space:nowrap}
 .ann{color:var(--mute);font-weight:600;font-size:.68em;font-stretch:100%}
 .bad{text-decoration:underline wavy #e0a000;text-underline-offset:4px}
 .lyr{display:flex;flex-wrap:wrap;row-gap:4px;font-size:calc(var(--cs) * .8)}
@@ -738,7 +758,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&l
 const SH = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const FL = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
 const NUM = ["1","b2","2","b3","3","4","#4","5","b6","6","b7","7"];
-const FLAT_KEYS = ["F","Bb","Eb","Ab","Db","Gb"];
+const FLAT_KEYS = ["F","Bb","Eb","Ab","Db"];   // F# rather than Gb, as most worship charts write it
 const KEYS = ["C","C#","Db","D","Eb","E","F","F#","Gb","G","Ab","A","Bb","B"];
 const RX = /^([A-G][#b]?)([^/\s]*)(?:\/([A-G][#b]?))?$/;
 const ANN = /^(x\d+|\d+x|\(.*\)|%|-|\/|N\.?C\.?|\.{2,}|:)$/i;
@@ -773,12 +793,56 @@ function chordOut(ch, key, sh, nns) {
 }
 
 const isHead = l => /^\s*[^|\[\]]+:\s*$/.test(l);
+/* key changes inside a song: "Key: E", "Key: +2", "(Change key one step higher)", "Modulate up a half step" */
+const NUMW = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5 };
+function keyChange(line) {
+  let t = String(line || "").trim();
+  if (!t || t.includes("|") || t.includes("[")) return null;
+  const par = /^\(.*\)$/.test(t);
+  t = t.replace(/^\(\s*|\s*\)$/g, "").replace(/\u266d/g, "b").replace(/\u266f/g, "#").replace(/\b1\s*\/\s*2\b|\u00bd/g, "half").trim();
+  let m = /^(?:new\s+key|key(?:\s+change)?|modulat\w*|change\s+(?:the\s+)?key)\s*(?:to|:|=|-|\u2192|>)?\s*(?:to\s+)?([A-Ga-g][#b]?)$/i.exec(t);
+  if (m) { const k = m[1].charAt(0).toUpperCase() + m[1].slice(1); if (pc(k) >= 0) return { abs: k }; }
+  // "Key: +1" = up a whole step, "+.5" = up a half step, "-1" / "-.5" down
+  m = /^(?:key(?:\s+change)?|modulat\w*|transpose|change\s+(?:the\s+)?key)\s*[:=]?\s*([+-])\s*(\d*\.?\d+)\s*(half[\s-]*steps?|semitones?|steps?|whole\s*steps?)?$/i.exec(t);
+  if (m) { const v = +m[2], n = Math.round(/half|semi/i.test(m[3] || "") ? v : v * 2); return n ? { rel: m[1] === "-" ? -n : n } : null; }
+  if (/^key\s*[:=]?\s*[+-]?\s*0*\.?0+$/i.test(t)) return { home: true };   // "Key: 0" = the song's own key
+  if (/^(?:key\s*[:=]?\s*(?:back\s+to\s+)?(?:the\s+)?(?:original|home|first|start)(?:\s+key)?|(?:go\s+)?back\s+to\s+(?:the\s+)?(?:original|home|first|starting)\s+key)$/i.test(t)) return { home: true };
+  if (t.split(/\s+/).length > 8) return null;
+  const kw = /\b(key|modulat\w*|transpos\w*)\b/i.test(t);
+  if (kw ? !/(step|semitone|\btone|higher|lower|\bup\b|\bdown\b)/i.test(t) : !(par && /(step|semitone)/i.test(t))) return null;
+  const dir = /(lower|\bdown\b|drop)/i.test(t) ? -1 : 1;
+  const nm = /(\d+(?:\.5)?|a|an|one|two|three|four|five|six|half)[\s-]*(?:whole\s*)?(half[\s-]*steps?|semitones?|steps?|tones?)/i.exec(t);
+  let n = /half[\s-]*step|semitone/i.test(t) ? 1 : 2;
+  if (nm) { const q = isNaN(+nm[1]) ? NUMW[nm[1].toLowerCase()] : +nm[1]; n = q === 0.5 ? 1 : /half|semi/i.test(nm[2]) ? q : q * 2; }
+  return { rel: dir * Math.round(n) };
+}
+const kcSemis = (kc, fromPc, homePc = fromPc) => kc.rel != null ? kc.rel : (d => d > 6 ? d - 12 : d)(mod((kc.home ? homePc : pc(kc.abs)) - fromPc));
+// a key written on a section header: "Chorus (Key G):", "Bridge [Key: +1]:" — only for that section
+const SEC_KEY = /\s*[(\[]\s*(key\b[^)\]]*)[)\]]\s*/i;
+const stepTxt = n => { const a = Math.abs(n), d = n > 0 ? "up" : "down"; return a === 1 ? `${d} a half step` : a === 2 ? `${d} a whole step` : a % 2 ? `${d} ${(a - 1) / 2}\u00bd steps` : `${d} ${a / 2} whole steps`; };
+/* split bars: if the chords don't fit side by side, stack them two per line, then one per line */
+function fitSplits() {
+  for (const c of document.querySelectorAll("#chart .cell.split")) {
+    c.classList.remove("stack", "stack1");
+    const over = () => [...c.querySelectorAll(".sub")].some(x => x.scrollWidth > x.clientWidth + 1);
+    if (!over()) continue;
+    const k = c.querySelectorAll(".sub").length;
+    c.classList.add("stack"); if (k === 2) { c.classList.add("stack1"); continue; }
+    if (over()) c.classList.add("stack1");
+  }
+}
+if (window.ResizeObserver) { let rw = 0; new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w !== rw) { rw = w; fitSplits(); } }).observe(document.querySelector("#chart") || document.body); }
+document.fonts?.ready.then(fitSplits);
 function parse(text) {
   const secs = []; let cur = null;
   for (const raw of String(text || "").split(/\r?\n/)) {
     const l = raw.trim();
     if (!l) continue;
-    if (isHead(l)) { cur = { n: l.replace(/:\s*$/, ""), lines: [] }; secs.push(cur); continue; }
+    if (isHead(l)) {
+      let n = l.replace(/:\s*$/, ""), kc = null; const km = SEC_KEY.exec(n);
+      if (km && (kc = keyChange(km[1]))) n = n.replace(km[0], " ").trim();
+      cur = { n, lines: [], kc }; secs.push(cur); continue;
+    }
     if (!cur) { cur = { n: "", lines: [] }; secs.push(cur); }
     cur.lines.push(l);
   }
@@ -924,6 +988,9 @@ function tidyChart(text, key, detect = true) {
       else if (/^start_of_(\w+)$/.test(d) && v) head(v);
       notes.add("format"); continue;
     }
+    // a key change once the chords have started
+    const kcx = keyChange(l);
+    if (kcx && out.some(o => o.k === "bars" || o.k === "lyr")) { out.push({ k: "kc", v: l, kc: kcx }); continue; }
     // Key: G / Tempo: 72 / BPM 72 lines
     if ((m = /^key\s*(?:of)?\s*[:=-]?\s*([A-G][#b\u266d\u266f]?m?)\s*$/i.exec(l))) { meta.key = m[1]; notes.add("format"); continue; }
     if ((m = /^(?:tempo|bpm)\s*[:=-]?\s*(\d{2,3})\s*(?:bpm)?$/i.exec(l))) { meta.bpm = m[1]; notes.add("format"); continue; }
@@ -967,13 +1034,19 @@ function tidyChart(text, key, detect = true) {
   }
   if (letters.length) notes.add("numbers");
 
-  // write it back, in numbers
-  const lines = [];
+  // write it back, in numbers (letters after a key change count from the new key)
+  const lines = []; let kw = k2, kSec = null;
+  const kNowW = () => kSec || kw;
   for (const o of out) {
+    if (o.k === "kc") { kw = o.kc.home ? k2 : keyName(pc(kw) + kcSemis(o.kc, pc(kw), pc(k2))); kSec = null; lines.push(o.v); continue; }
     if (o.k === "blank") { if (lines.length && lines[lines.length - 1] !== "") lines.push(""); continue; }
+    if (o.k === "head") {
+      const km = SEC_KEY.exec(o.v.replace(/:$/, "")), skc = km && keyChange(km[1]);
+      kSec = skc ? (skc.home ? k2 : keyName(pc(kw) + kcSemis(skc, pc(kw), pc(k2)))) : null;
+    }
     if (o.k === "head") { if (lines.length && lines[lines.length - 1] !== "") lines.push(""); lines.push(o.v); continue; }
-    if (o.k === "bars") { const t = barsText(o.v.map(b => b.map(c => toNum(c, k2)))); if (o.was && t !== o.was && !letters.length) notes.add("format"); lines.push(t); continue; }
-    if (o.k === "lyr") { lines.push(o.v.replace(/\[([^\]]+)\]/g, (_, c) => "[" + toNum(c, k2) + "]")); continue; }
+    if (o.k === "bars") { const t = barsText(o.v.map(b => b.map(c => toNum(c, kNowW())))); if (o.was && t !== o.was && !letters.length) notes.add("format"); lines.push(t); continue; }
+    if (o.k === "lyr") { lines.push(o.v.replace(/\[([^\]]+)\]/g, (_, c) => "[" + toNum(c, kNowW()) + "]")); continue; }
     lines.push(o.v);
   }
   while (lines[lines.length - 1] === "") lines.pop();
@@ -1206,16 +1279,31 @@ function renderChart() {
   if (!x) { $("#chart").innerHTML = ""; $("#pager").innerHTML = ""; setNav(null, null); return; }
   const { g } = x, sh = prefs.shift[g.id] || 0, nns = prefs.mode === "nns";
   const key = pc(g.key) >= 0 ? g.key : "C";
+  let kNow = key;   // moves on at each key change in the chart
+  const kcMark = kc => {
+    const n = kcSemis(kc, pc(kNow), pc(key)); kNow = kc.home ? key : kc.abs && !sh ? kc.abs : keyName(pc(kNow) + n);
+    const shown = sh ? keyName(pc(kNow) + sh) : kNow, up = n >= 0;
+    if (kc.home) return `<div class="kchg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span>Back to <b>${esc(shown)}</b></span>${nns ? `<small>1 is ${esc(shown)} again</small>` : ""}</div>`;
+    return `<div class="kchg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${up ? "M12 19V5m-6 6 6-6 6 6" : "M12 5v14m6-6-6 6-6-6"}"/></svg><span>Key change to <b>${esc(shown)}</b></span>${n ? `<small>${stepTxt(n)}${nns ? ` · 1 is now ${esc(shown)}` : ""}</small>` : ""}</div>`;
+  };
   const tok = c => {
     if (ANN.test(c)) return `<span class="ann">${esc(c)}</span>`;
-    const o = chordOut(c, key, sh, nns);
+    const o = chordOut(c, kNow, sh, nns);
     return o == null ? `<span${editing ? ' class="bad"' : ""}>${esc(c)}</span>` : `<span>${sup(o)}</span>`;
   };
   const showLyr = prefs.lyrics || editing;
   const sup = o => esc(o).replace(/^([b#]?[1-7])(\d+)/, "$1<sup>$2</sup>");
-  const bar = bars => `<div class="row" style="--n:${Math.min(Math.max(bars.length, 1), 4)}">${bars.map(b =>
-      `<div class="cell">${b.split(/\s+/).map(tok).join("")}</div>`).join("")}</div>`;
+  // one bar: a single chord fills the box; 2+ chords split it evenly with a slanted divider
+  const cell = b => {
+    const ts = b.split(/\s+/).filter(Boolean), ch = ts.filter(t => !ANN.test(t)), an = ts.filter(t => ANN.test(t));
+    if (ch.length < 2) return `<div class="cell">${ts.map(tok).join("")}</div>`;
+    const len = ch.reduce((n, c) => n + c.length, 0);
+    return `<div class="cell split${ch.length > 2 || len > 6 ? " tight" : ""}" title="${ch.length} chords in this bar"><span class="subs" style="--k:${ch.length}">${ch.map(c => `<span class="sub">${tok(c)}</span>`).join("")}</span>${an.map(tok).join("")}</div>`;
+  };
+  // every bar is a quarter of the row; long lines wrap 4 at a time
+  const bar = bars => { let o = ""; for (let i = 0; i < bars.length; i += 4) o += `<div class="row">${bars.slice(i, i + 4).map(cell).join("")}</div>`; return o; };
   const line = l => {
+    const kc = keyChange(l); if (kc) return kcMark(kc);
     if (isLyricLine(l) && !showLyr) {
       const ch = [...l.matchAll(/\[([^\]]+)\]/g)].map(m => m[1]);
       return ch.length ? bar(ch) : "";
@@ -1225,7 +1313,7 @@ function renderChart() {
       return `<div class="lyr">${l.split(/(?=\[)/).map(p => {
         const m = /^\[([^\]]+)\](.*)$/.exec(p);
         if (!m) return `<span class="lw"><i></i>${esc(p)}</span>`;
-        const o = chordOut(m[1], key, sh, nns);
+        const o = chordOut(m[1], kNow, sh, nns);
         return `<span class="lw"><i${o == null && editing ? ' class="bad"' : ""}>${o == null ? esc(m[1]) : sup(o)}</i>${esc(m[2] || " ")}</span>`;
       }).join("")}</div>`;
     }
@@ -1236,7 +1324,8 @@ function renderChart() {
     let out = "", buf = [];
     const flush = () => { for (let i = 0; i < buf.length; i += 4) out += bar(buf.slice(i, i + 4)); buf = []; };
     for (const l of ls) {
-      if (isLyricLine(l)) buf.push(...[...l.matchAll(/\[([^\]]+)\]/g)].map(m => m[1]));
+      if (keyChange(l)) { flush(); out += line(l); }
+      else if (isLyricLine(l)) buf.push(...[...l.matchAll(/\[([^\]]+)\]/g)].map(m => m[1]));
       else { flush(); out += line(l); }
     }
     flush();
@@ -1245,8 +1334,20 @@ function renderChart() {
   const secs = parse(g.chart);
   let named = -1;
   $("#chart").innerHTML = (secs.length
-    ? secs.map(s => `<section class="sec"${s.n ? ` id="sec-${++named}"` : ""}>${s.n ? `<h4>${esc(s.n)}</h4>` : ""}${lines(s.lines)}</section>`).join("")
+    ? secs.map(s => {
+      let badge = "", keep = null;
+      if (s.kc) {   // this section only, then back to the running key
+        keep = kNow; const n = kcSemis(s.kc, pc(kNow), pc(key));
+        kNow = s.kc.home ? key : s.kc.abs && !sh ? s.kc.abs : keyName(pc(kNow) + n);
+        const shown = sh ? keyName(pc(kNow) + sh) : kNow;
+        badge = ` <span class="kbadge" title="${n ? `This part is ${stepTxt(n)}` : "Same key"}${nns ? `. 1 is ${esc(shown)} here` : ""}">Key ${esc(shown)}</span>`;
+      }
+      const html = `<section class="sec"${s.n ? ` id="sec-${++named}"` : ""}>${s.n || badge ? `<h4>${esc(s.n)}${badge}</h4>` : ""}${lines(s.lines)}</section>`;
+      if (keep != null) kNow = keep;
+      return html;
+    }).join("")
     : `<p class="empty">This song has no chart yet.${editing ? " Add one in the Write tab." : " Tap Edit to add one."}</p>`);
+  fitSplits();
 
   const all = flat(), i = all.findIndex(y => y.g.id === cur), p = all[i - 1], n = all[i + 1];
   $("#pager").innerHTML =
