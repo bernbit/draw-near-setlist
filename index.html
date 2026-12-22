@@ -365,9 +365,17 @@ html:not([data-site=pages]) .acct{display:none!important}
 .wave{height:44px;color:light-dark(#a8a8a3,#5c5c5c);--done:#ff4f14;cursor:pointer;touch-action:none;border-radius:6px}
 .wave canvas{display:block;width:100%;height:100%}
 .wave:focus-visible{outline:2px solid var(--or);outline-offset:3px}
-.pt{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
-.prate{border:0;background:none;color:inherit;font:inherit;font-weight:700;padding:4px 10px;margin:-4px 0;border-radius:999px;cursor:pointer}
-.prate:hover{background:var(--ground);color:var(--ink)}
+.pt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.ptime{display:inline-flex;gap:4px;align-items:baseline}
+.ptime #pnow{color:var(--ink);font-weight:700}
+.psep{opacity:.5}
+.pctl{display:inline-flex;align-items:center;gap:6px}
+.pchip{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--ground);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pchip svg{width:16px;height:16px;flex:none}
+.pchip:hover{background:var(--rule)}
+.pchip.on{color:#ff6a3d;box-shadow:inset 0 0 0 1.5px #ff6a3d}
+.pchip[aria-expanded=true]{background:var(--rule)}
+#pvol-b{padding:0 8px}
 @media(prefers-reduced-motion:reduce){.pp{transition:none}}
 .pill.aub{color:var(--mute);background:none;border:1px dashed var(--rule)}
 .pill.aub:hover{color:var(--ink);border-color:var(--or)}
@@ -426,13 +434,19 @@ html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
 .ptr.ready{background:#ff4f14;color:#fff}
 .ptr.spin svg{animation:ptrspin .7s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
-.pmid{display:inline-flex;align-items:center;gap:8px}
-.pvol{display:inline-flex;align-items:center;gap:4px;color:var(--mute)}
-.pvol svg{width:18px;height:18px;flex:none}
+.pvol{position:relative;display:inline-flex}
+.pvol .wx{display:none}
 .pvol[data-lvl="0"] .w1,.pvol[data-lvl="0"] .w2,.pvol[data-lvl="1"] .w2{display:none}
-.pvol input{width:84px;accent-color:#ff4f14;height:28px;margin:0}
-@media(max-width:420px){.pvol input{width:56px}.pmid{gap:4px}}
-.pkey{font-size:12px;font-weight:800;color:#fff;background:#ff4f14;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pvol[data-lvl="0"] .wx{display:inline}
+.pvpop{position:absolute;right:0;bottom:calc(100% + 8px);z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--ground);border:1px solid var(--rule);box-shadow:0 10px 28px rgba(0,0,0,.35);animation:pvpop .15s ease-out}
+.pvpop[hidden]{display:none}
+.pvpop input{width:140px;height:28px;margin:0;accent-color:#ff4f14}
+.pvpop output{min-width:38px;text-align:right;font-weight:700;color:var(--ink)}
+@keyframes pvpop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.pvpop{animation:none}}
+@media(max-width:420px){.pchip{height:30px;padding:0 8px}.pctl{gap:4px}}
+.pkey{display:inline-flex;align-items:center;height:32px;font-size:13px;font-weight:800;color:#fff;background:#ff4f14;border-radius:999px;padding:0 10px;white-space:nowrap}
+@media(max-width:420px){.pkey{height:30px;padding:0 8px}}
 .pkey[hidden]{display:none}
 .toast{position:fixed;left:50%;top:calc(var(--tbh,64px) + 8px);transform:translateX(-50%);background:#151515;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100vw - 32px)}
 .toast[hidden]{display:none}
@@ -1465,7 +1479,12 @@ function renderPlayer() {
   box.innerHTML = `<div class="player">
     <button class="pp" id="pp" aria-label="Play">${ICO_PLAY}</button>
     <div class="wv"><div class="wave" id="wave" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00"><canvas></canvas></div>
-      <div class="pt"><span id="pnow">0:00</span><span class="pmid"><span class="pkey" id="pkey"></span><button class="prate" id="prate" aria-label="Playback speed">${rate}×</button><label class="pvol" data-lvl="${prefs.vol === 0 ? 0 : prefs.vol < 0.5 ? 1 : 2}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w1" d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M19 7a7 7 0 0 1 0 10"/></svg><input type="range" id="pvol" min="0" max="1" step="0.05" value="${prefs.vol}" aria-label="Volume"></label></span><span id="plen">0:00</span></div></div>
+      <div class="pt"><span class="ptime"><span id="pnow">0:00</span><span class="psep">/</span><span id="plen">0:00</span></span>
+        <span class="pctl"><span class="pkey" id="pkey"></span>
+          <button class="pchip prate${rate !== 1 ? " on" : ""}" id="prate" aria-label="Playback speed, ${rate} times" title="Playback speed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5a8.5 8.5 0 1 1 15 0"/><path d="m12 12 3.5-3.5"/></svg><span id="prate-t">${rate}×</span></button>
+          <span class="pvol" data-lvl="${prefs.vol === 0 ? 0 : prefs.vol < 0.5 ? 1 : 2}"><button class="pchip" id="pvol-b" aria-expanded="false" aria-controls="pvol-pop" aria-label="Volume" title="Volume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w1" d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M19 7a7 7 0 0 1 0 10"/><path class="wx" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+            <span class="pvpop" id="pvol-pop" hidden><input type="range" id="pvol" min="0" max="1" step="0.05" value="${prefs.vol}" aria-label="Volume"><output id="pvol-v">${Math.round(prefs.vol * 100)}%</output></span></span>
+        </span></div></div>
   </div>${loc ? `<p class="aunote"><span>${esc(loc.name)}, on this device only</span><button class="linkish" id="au-swap">Change</button><button class="linkish" id="au-rm">Remove</button></p>` : ""}`;
   wro.disconnect(); wro.observe($("#wave"));
   if (!peaks) loadPeaks(src, loc ? () => loc.blob.arrayBuffer() : null);
@@ -1519,8 +1538,8 @@ function syncPlayer() {
   const g = find(cur)?.g, sh = audioShift(), pk = $("#pkey");
   if (pk && g) {
     pk.hidden = !sh && pitchState !== "failed";
-    pk.textContent = pitchState === "failed" ? "Original key only" : sh ? `In ${shownKey(g)} · ${sh > 0 ? "+" : "−"}${Math.abs(sh)}` : "";
-    pk.title = pitchState === "failed" ? "This browser can't change the key of the audio" : "Follows the song's Key buttons";
+    pk.textContent = pitchState === "failed" ? "Original key only" : sh ? `${sh > 0 ? "+" : "−"}${Math.abs(sh)}` : "";
+    pk.title = pitchState === "failed" ? "This browser can't change the key of the audio" : sh ? `Audio playing in ${shownKey(g)}` : "";
   }
   $("#plen").textContent = au.error ? "Can't play" : fmtT(au.duration);
   const w = $("#wave");
@@ -1576,7 +1595,7 @@ $("#player").addEventListener("click", e => {
     else au.pause();
   } else if (e.target.closest("#prate")) {
     rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; au.playbackRate = rate; applyPitch();
-    $("#prate").textContent = rate + "×"; toast(rate === 1 ? "Normal speed" : `Slowed to ${rate}× for practice`);
+    $("#prate-t").textContent = rate + "×"; $("#prate").classList.toggle("on", rate !== 1); $("#prate").setAttribute("aria-label", `Playback speed, ${rate} times`); toast(rate === 1 ? "Normal speed" : `Slowed to ${rate}× for practice`);
   }
 });
 $("#player").addEventListener("pointerdown", e => {
@@ -1585,10 +1604,19 @@ $("#player").addEventListener("pointerdown", e => {
   const mv = ev => seekAt(w, ev.clientX), up = () => { w.removeEventListener("pointermove", mv); w.removeEventListener("pointerup", up); w.removeEventListener("pointercancel", up); };
   w.addEventListener("pointermove", mv); w.addEventListener("pointerup", up); w.addEventListener("pointercancel", up);
 });
+function volPop(open) {
+  const b = $("#pvol-b"), pop = $("#pvol-pop"); if (!b || !pop) return;
+  open = open ?? pop.hidden; pop.hidden = !open; b.setAttribute("aria-expanded", String(open));
+  if (open) $("#pvol").focus();
+}
+document.addEventListener("click", e => { if (!e.target.closest(".pvol")) volPop(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#pvol-pop") && !$("#pvol-pop").hidden) { volPop(false); $("#pvol-b").focus(); } });
+$("#player").addEventListener("click", e => { if (e.target.closest("#pvol-b")) volPop(); });
 $("#player").addEventListener("input", e => {
   if (e.target.id !== "pvol") return;
   prefs.vol = +e.target.value; savePrefs(); applyVolume();
   e.target.closest(".pvol").dataset.lvl = prefs.vol === 0 ? "0" : prefs.vol < 0.5 ? "1" : "2";
+  $("#pvol-v").textContent = Math.round(prefs.vol * 100) + "%";
 });
 $("#player").addEventListener("keydown", e => {
   if (!e.target.closest("#wave") || !au.duration) return;
