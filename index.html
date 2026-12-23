@@ -259,7 +259,7 @@ body.ed-prev #chart{margin-top:12px}
 html[data-site=pages]:not(.cloud) #edit,html[data-site=pages]:not(.can-edit) #savebar,html[data-site=pages] .data-opts{display:none!important}
 html:not([data-site=pages]) .acct{display:none!important}
 .acct p{margin:0}
-.lyb.locked{color:var(--mute)}
+.lyb.none{opacity:.45}
 .lyb .lk{width:13px;height:13px;margin-left:2px;opacity:.8}
 dialog.cfm{position:fixed;inset:0;margin:auto;width:min(340px,calc(100vw - 40px));max-width:none;height:fit-content;max-height:none;border-radius:22px;padding:26px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
 dialog.cfm[open]{animation:cfm-in .18s ease-out}
@@ -1151,7 +1151,8 @@ const savePrefs = () => store.set("dn-prefs", prefs);
 const isChordTok = c => ANN.test(c) || chordOut(c, "C", 0, false) != null;
 const isLyricLine = l => !isHead(l) && (l.includes("[") || (!l.includes("|") && !l.split(/\s+/).every(isChordTok)));
 // the public copy has no lyrics, but marks songs that have them (lyr) so the button can still show
-const lyrLocked = () => false;   // lyrics are open to everyone now
+const lyrLocked = () => false;
+const lyricsOn = () => prefs.lyr !== false;   // lyrics show by default   // lyrics are open to everyone now
 const hasLyrics = g => String(g.chart || "").split("\n").some(l => l.trim() && isLyricLine(l.trim()));
 const markDirty = () => { dirty = true; stale = false; store.set("dn-draft", { base: BASE, data }); renderStrip(); };
 
@@ -1287,7 +1288,7 @@ function renderHead() {
         ${sh ? `<button class="tpr" data-tp="0" aria-label="Reset to the original key, ${esc(g.key)}" title="Reset to ${esc(g.key)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>` : ""}
       </span>
       ${showBpm(g) ? `<button class="pill${pulsing ? " pulse" : ""}" id="bpm" aria-pressed="${pulsing}" title="Tempo pulse" style="--beat:${(60 / g.bpm).toFixed(3)}s"><span class="dot"></span><strong>${esc(g.bpm)}</strong> BPM</button>` : ""}
-      ${(hasLyrics(g) || lyrLocked(g)) && !editing ? `<button class="pill lyb${lyrLocked(g) ? " locked" : ""}" id="lyr-btn" aria-pressed="${!lyrLocked(g) && !!prefs.lyrics}"${lyrLocked(g) ? ' title="Lyrics are for the team. Tap to enter the password"' : ""}><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Lyrics${lyrLocked(g) ? `<svg class="i lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>` : ""}</button>` : ""}
+      ${!editing ? `<button class="pill lyb${hasLyrics(g) ? "" : " none"}" id="lyr-btn" aria-pressed="${hasLyrics(g) && lyricsOn()}"${hasLyrics(g) ? "" : ' title="No lyrics for this song yet"'}><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Lyrics</button>` : ""}
       ${editing ? "" : songLinks(g).filter(l => l.kind !== "ytv" && !(VIEW && l.embed)).map(l => `<a class="pill lk ${l.kind}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${LINK_ICON[l.kind]}${esc(l.name)}</a>`).join("")}
       ${sh && editing ? `<button class="linkish" id="apply-key">Make ${esc(k)} the song key</button>` : ""}
     </div>
@@ -1316,7 +1317,7 @@ function renderChart() {
     const o = chordOut(c, kNow, sh, nns);
     return o == null ? `<span${editing ? ' class="bad"' : ""}>${esc(c)}</span>` : `<span>${sup(o)}</span>`;
   };
-  const showLyr = prefs.lyrics || editing;
+  const showLyr = lyricsOn() || editing;
   const sup = o => esc(o).replace(/^([b#]?[1-7])(\d+)/, "$1<sup>$2</sup>");
   // one bar: a single chord fills the box; 2+ chords split it evenly with a slanted divider
   const cell = b => {
@@ -1533,7 +1534,7 @@ function renderMode() {
   document.body.classList.toggle("ed-prev", editing && edTab === "preview");
   document.documentElement.style.setProperty("--z", prefs.zoom);
   $("#zoom-v").textContent = Math.round(prefs.zoom * 100) + "%";
-  $("#lyr-sw").setAttribute("aria-checked", String(!!prefs.lyrics));
+  $("#lyr-sw").setAttribute("aria-checked", String(lyricsOn()));
 }
 
 function fitBar() { document.documentElement.style.setProperty("--tbh", $(".top-bar").offsetHeight + 8 + "px"); }
@@ -2246,8 +2247,8 @@ $("#m-nns").addEventListener("click", () => { prefs.mode = "nns"; savePrefs(); r
 const setZoom = z => { prefs.zoom = Math.round(Math.min(2, Math.max(.7, z)) * 10) / 10; savePrefs(); renderMode(); };
 $("#smaller").addEventListener("click", () => setZoom(prefs.zoom - .1));
 $("#bigger").addEventListener("click", () => setZoom(prefs.zoom + .1));
-function setLyrics(on) { prefs.lyrics = on; savePrefs(); renderAll(); toast(on ? "Lyrics shown" : "Lyrics hidden"); }
-$("#lyr-sw").addEventListener("click", () => setLyrics(!prefs.lyrics));
+function setLyrics(on) { prefs.lyr = on; savePrefs(); renderAll(); toast(on ? "Lyrics shown" : "Lyrics hidden"); }
+$("#lyr-sw").addEventListener("click", () => setLyrics(!lyricsOn()));
 $("#edit").addEventListener("click", () => { if (VIEW && CLOUD && !editing) { askPassword(); return; } mediaSong = null; if (editing) tidyNow(); editing = !editing; renderAll(); });
 
 function closePop() { $("#pop").hidden = true; $("#aa").setAttribute("aria-expanded", "false"); }
@@ -2282,7 +2283,7 @@ $("#head").addEventListener("click", e => {
     const t = ytOpen === `${g.id}|p` && auSrc === audioSrc(g) ? songMarks(g)[i] : null;
     if (t != null) { au.currentTime = t; if (loopSec != null) loopSec = i; syncPlayer(); }
   } else if (e.target.closest("#lyr-btn")) {
-    setLyrics(!prefs.lyrics);
+    if (!hasLyrics(g)) toast("No lyrics for this song yet. Add them in edit mode, with chords in [brackets]."); else setLyrics(!lyricsOn());
   } else if (e.target.closest("#bpm")) {
     pulsing = !pulsing; renderHead();
   } else if (e.target.id === "apply-key") {
