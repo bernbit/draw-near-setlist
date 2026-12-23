@@ -2315,7 +2315,7 @@ function undoTidyNow() {
 const slug = s => (String(s).toLowerCase().replace(/^sample:\s*/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "song").slice(0, 40);
 function newId(t) { let id = slug(t), n = 2; while (find(id)) id = slug(t) + "-" + n++; return id; }
 // give the song an address that matches its title; remember old ones so shared links still work
-function renameId(g) {
+function renameId(g, quiet) {
   const base = slug(g.t); if (!base || g.id === base || new RegExp(`^${base}-\\d+$`).test(g.id)) return;
   const free = id => { const f = find(id); return !f || f.g === g; };
   let id = base, n = 2; while (!free(id)) id = base + "-" + n++;
@@ -2324,8 +2324,11 @@ function renameId(g) {
   g.was = [...was, old].slice(-10); g.id = id;
   if (cur === old) { cur = id; history.replaceState(null, "", "#" + id); }
   if (ytOpen?.startsWith(old + "|")) ytOpen = id + ytOpen.slice(old.length);
-  mediaSong = null; markDirty(); renderAll();
+  mediaSong = null; markDirty(); if (!quiet) renderAll();
+  return true;
 }
+// any song whose address doesn't match its title gets a new one (editors only); returns how many changed
+function renameAll() { let n = 0; for (const { g } of flat()) if (renameId(g, true)) n++; if (n) renderAll(); return n; }
 
 $("#editor").addEventListener("input", e => {
   const g = find(cur)?.g; if (!g) return;
@@ -2609,7 +2612,10 @@ $("#pw-form").addEventListener("submit", async e => {
     document.documentElement.classList.add("can-edit");
     applyFull(r); $("#pw-dlg").close();
     if (pwFor === "lyrics") { prefs.lyrics = true; savePrefs(); renderAcct(); renderAll(); toast("Lyrics shown"); return; }
-    editing = true; renderAcct(); renderAll(); toast("Editing unlocked"); if (pendingAdd) goAdd(pendingAdd); return;
+    editing = true; renderAcct(); renderAll();
+    const fixed = renameAll();
+    toast(fixed ? `Editing unlocked. ${fixed} song address${fixed > 1 ? "es" : ""} updated to match the title. Tap Save to keep ${fixed > 1 ? "them" : "it"}.` : "Editing unlocked");
+    if (pendingAdd) goAdd(pendingAdd); return;
   }
   if (r?.error === "network") { $("#pw-err").textContent = "Couldn't check the password. Check your connection and try again."; return; }
   if (r?.error === "locked") { $("#pw-dlg").close(); toast("Editing is locked for a few minutes after too many wrong tries."); return; }
