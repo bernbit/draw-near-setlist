@@ -1093,7 +1093,7 @@ const draft = store.get("dn-draft");
 if ((!VIEW || CLOUD) && draft?.data?.sets) { data = draft.data; dirty = true; stale = draft.base !== BASE; }
 
 const flat = () => data.sets.flatMap((s, i) => s.songs.map((g, j) => ({ g, i, j, no: `${i + 1}.${j + 1}` })));
-const find = id => flat().find(x => x.g.id === id);
+const find = id => id == null ? undefined : flat().find(x => x.g.id === id) || flat().find(x => Array.isArray(x.g.was) && x.g.was.includes(id));
 const shownKey = g => pc(g.key) < 0 ? g.key : keyName(pc(g.key) + (prefs.shift[g.id] || 0));
 /* song links: only http(s) */
 const fixUrl = v => { v = String(v || "").trim(); if (v && !/^[a-z][\w+.-]*:/i.test(v) && /^[\w-]+(\.[\w-]+)+(\/|$|\?|#)/.test(v)) v = "https://" + v; return v; };
@@ -2191,9 +2191,9 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 /* ---------- navigation ---------- */
 function go(id, push = true) {
   if (editing && id !== cur) { tidyNow(); keepAsIs = null; }
-  if (!find(id)) id = flat()[0]?.g.id ?? null;
+  const asked = id, f = find(id); id = f ? f.g.id : flat()[0]?.g.id ?? null;   // old links land on the renamed song
   cur = id;
-  if (push && id && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  if ((push || (f && asked !== id)) && id && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
   renderAll();
 }
 function step(d) {
@@ -2314,6 +2314,18 @@ function undoTidyNow() {
 }
 const slug = s => (String(s).toLowerCase().replace(/^sample:\s*/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "song").slice(0, 40);
 function newId(t) { let id = slug(t), n = 2; while (find(id)) id = slug(t) + "-" + n++; return id; }
+// give the song an address that matches its title; remember old ones so shared links still work
+function renameId(g) {
+  const base = slug(g.t); if (!base || g.id === base || new RegExp(`^${base}-\\d+$`).test(g.id)) return;
+  const free = id => { const f = find(id); return !f || f.g === g; };
+  let id = base, n = 2; while (!free(id)) id = base + "-" + n++;
+  if (id === g.id) return;
+  const old = g.id, was = (Array.isArray(g.was) ? g.was : []).filter(w => w !== id && w !== old);
+  g.was = [...was, old].slice(-10); g.id = id;
+  if (cur === old) { cur = id; history.replaceState(null, "", "#" + id); }
+  if (ytOpen?.startsWith(old + "|")) ytOpen = id + ytOpen.slice(old.length);
+  mediaSong = null; markDirty(); renderAll();
+}
 
 $("#editor").addEventListener("input", e => {
   const g = find(cur)?.g; if (!g) return;
@@ -2375,6 +2387,7 @@ $("#editor").addEventListener("change", e => {
 $("#editor").addEventListener("change", e => {
   const x = find(cur); if (!x) return;
   if (e.target.id === "ed-chart") { tidyNow(); return; }
+  if (e.target.id === "ed-t") { renameId(x.g); return; }
   if (e.target.dataset.mf) {
     const g = x.g, k = e.target.dataset.mf, box = e.target.closest(".mbody");
     let v = fixUrl(e.target.value); const li = v && linkInfo(v);
@@ -2491,7 +2504,8 @@ $("#paste-yes").addEventListener("click", () => {
       if (Array.isArray(g.links)) g.links = g.links.map(String).filter(l => l.trim()).slice(0, 12); else delete g.links;
       if (g.marks && typeof g.marks === "object" && Array.isArray(g.marks.at)) g.marks = { src: String(g.marks.src || ""), at: g.marks.at.slice(0, 40).map(x => ({ n: String(x?.n || "").slice(0, 60), t: typeof x?.t === "number" && x.t >= 0 ? x.t : null })) }; else delete g.marks;
       if (Array.isArray(g.linksOff)) g.linksOff = g.linksOff.map(String).slice(0, 12); else delete g.linksOff;
-      g.id = String(g.id || ""); if (!/^[a-z0-9-]+$/i.test(g.id)) g.id = newId(g.t); }); });
+      g.id = String(g.id || ""); if (!/^[a-z0-9-]+$/i.test(g.id)) g.id = newId(g.t);
+      if (Array.isArray(g.was)) g.was = g.was.map(String).filter(w => /^[a-z0-9-]+$/i.test(w) && w !== g.id).slice(-10); else delete g.was; }); });
     data = d; markDirty(); $("#paste-dlg").close(); go(cur); toast("Setlist data loaded");
   } catch (e) { $("#paste-err").textContent = "That isn't setlist data. Copy it again with Copy data and paste all of it."; }
 });
@@ -2609,7 +2623,7 @@ function applyFull(r) {
   cloudTs = r.updated_at; SRC = r.data; BASE = hash(JSON.stringify(SRC));
   const d = store.get("dn-draft");
   if (!dirty) data = structuredClone(SRC); else stale = d?.base !== BASE;
-  if (!find(cur)) cur = flat()[0]?.g.id ?? null;
+  { const f = find(cur); cur = f ? f.g.id : flat()[0]?.g.id ?? null; if (cur && location.hash.slice(1) !== cur) history.replaceState(null, "", "#" + cur); }
 }
 function lockEditing(msg) {
   pass = null; sess.set("dn-pass", null); editor = false; editing = false;
