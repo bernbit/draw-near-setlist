@@ -261,11 +261,21 @@ html:not([data-site=pages]) .acct{display:none!important}
 .acct p{margin:0}
 .lyb.locked{color:var(--mute)}
 .lyb .lk{width:13px;height:13px;margin-left:2px;opacity:.8}
-#pw-dlg{width:min(400px,calc(100vw - 24px))}
-#pw-dlg input{width:100%;margin-top:6px;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--rule);background:var(--ground);color:var(--ink)}
-#pw-dlg input[aria-invalid=true]{border-color:#e0a000}
-#pw-err{min-height:1.4em;margin:8px 0 0;font-size:14px;font-weight:600;color:#e0a000}
-#pw-dlg .acts button.go{background:#ff4f14;border-color:#ff4f14}
+dialog.cfm{position:fixed;inset:0;margin:auto;width:min(340px,calc(100vw - 40px));max-width:none;height:fit-content;max-height:none;border-radius:22px;padding:26px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+dialog.cfm[open]{animation:cfm-in .18s ease-out}
+dialog.cfm::backdrop{background:rgba(0,0,0,.6)}
+@keyframes cfm-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.cfm-i{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:color-mix(in srgb,#ff4f14 18%,transparent);color:#ff6a35}
+.cfm-i svg{width:24px;height:24px}
+dialog.cfm h3{margin:0 0 6px;font-size:20px}
+#pw-d{margin:0 auto;max-width:28ch;color:var(--mute);font-size:15px;line-height:1.45}
+#pw-err{margin:8px 0 0;font-size:14px;font-weight:600;color:#e0a000}
+#pw-err:empty{display:none}
+.cfm-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.cfm-acts button{min-height:48px;border-radius:14px;border:1px solid var(--rule);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.cfm-acts button.go{background:#ff4f14;border-color:#ff4f14;color:#fff}
+.cfm-acts button:focus-visible{outline:2px solid #ff6a35;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){dialog.cfm[open]{animation:none}}
 .lsn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:14px 0 2px}
 .lsn .seg .pr svg{color:#ff9f43}
 .lsn .seg{background:var(--cell)}
@@ -698,13 +708,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   <div class="acts"><button id="ask-no">Cancel</button><button id="ask-yes" class="del"></button></div>
 </dialog>
 
-<dialog id="pw-dlg" aria-labelledby="pw-t">
+<dialog id="pw-dlg" class="cfm" aria-labelledby="pw-t" aria-describedby="pw-d">
   <form id="pw-form" method="dialog">
-    <h3 id="pw-t">Editor password</h3>
-    <p class="help">Enter the team's editor password to change the setlist.</p>
-    <input type="password" id="pw-in" autocomplete="current-password" aria-label="Editor password" aria-describedby="pw-err" required>
+    <span class="cfm-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+    <h3 id="pw-t">Turn on editing?</h3>
+    <p id="pw-d">Changes you save show up for everyone using this setlist.</p>
     <p id="pw-err" role="alert"></p>
-    <div class="acts"><button type="button" id="pw-no">Cancel</button><button type="submit" class="go" id="pw-yes">Unlock editing</button></div>
+    <div class="cfm-acts"><button type="button" id="pw-no">Cancel</button><button type="submit" class="go" id="pw-yes" autofocus>Turn on editing</button></div>
   </form>
 </dialog>
 
@@ -1079,7 +1089,7 @@ const VIEW = document.documentElement.dataset.site === "pages";
 let ytOpen = null, mediaSong = null, mediaClosed = false, mediaAuto = false;
 /* GitHub copy: shared setlist in Supabase (see supabase-setup.sql) */
 const CLOUD = (() => { try { const c = VIEW && window.DN_CLOUD; return c?.url && c?.key && window.supabase ? supabase.createClient(c.url, c.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null; } catch (e) { return null; } })();
-let cloudTs = null, editor = false, pass = null;
+let cloudTs = null, editor = false, pass = "open";   // editing needs no password (see supabase-open-editing.sql)
 if (CLOUD) document.documentElement.classList.add("cloud");
 
 const store = {
@@ -1141,7 +1151,7 @@ const savePrefs = () => store.set("dn-prefs", prefs);
 const isChordTok = c => ANN.test(c) || chordOut(c, "C", 0, false) != null;
 const isLyricLine = l => !isHead(l) && (l.includes("[") || (!l.includes("|") && !l.split(/\s+/).every(isChordTok)));
 // the public copy has no lyrics, but marks songs that have them (lyr) so the button can still show
-const lyrLocked = g => !!(CLOUD && !editor && g?.lyr && !hasLyrics(g));
+const lyrLocked = () => false;   // lyrics are open to everyone now
 const hasLyrics = g => String(g.chart || "").split("\n").some(l => l.trim() && isLyricLine(l.trim()));
 const markDirty = () => { dirty = true; stale = false; store.set("dn-draft", { base: BASE, data }); renderStrip(); };
 
@@ -2131,7 +2141,7 @@ function goAdd(what) {
 }
 $("#yt").addEventListener("click", e => {
   const a = e.target.closest("[data-add]");
-  if (a) { e.preventDefault(); if (VIEW && !editor) { if (!CLOUD) return; pendingAdd = a.dataset.add; askPassword(); } else goAdd(a.dataset.add); return; }
+  if (a) { e.preventDefault(); if (VIEW && !editing) { if (!CLOUD) return; pendingAdd = a.dataset.add; askPassword(); } else goAdd(a.dataset.add); return; }
   if (e.target.closest("#yt-close")) { ytOpen = null; renderHead(); }
   if (e.target.closest("#sp-reload")) { const f = $("#yt iframe"); if (f) f.src = f.src; }
   if (e.target.closest("#sp-hide")) { store.set("dn-sp-hint-off", 1); e.target.closest(".splogin").remove(); }
@@ -2237,8 +2247,8 @@ const setZoom = z => { prefs.zoom = Math.round(Math.min(2, Math.max(.7, z)) * 10
 $("#smaller").addEventListener("click", () => setZoom(prefs.zoom - .1));
 $("#bigger").addEventListener("click", () => setZoom(prefs.zoom + .1));
 function setLyrics(on) { prefs.lyrics = on; savePrefs(); renderAll(); toast(on ? "Lyrics shown" : "Lyrics hidden"); }
-$("#lyr-sw").addEventListener("click", () => { if (!prefs.lyrics && CLOUD && !editor && flat().some(x => x.g.lyr)) { closePop(); askPassword("lyrics"); } else setLyrics(!prefs.lyrics); });
-$("#edit").addEventListener("click", () => { if (VIEW && !editor) { if (CLOUD) askPassword(); return; } mediaSong = null; if (editing) tidyNow(); editing = !editing; renderAll(); });
+$("#lyr-sw").addEventListener("click", () => setLyrics(!prefs.lyrics));
+$("#edit").addEventListener("click", () => { if (VIEW && CLOUD && !editing) { askPassword(); return; } mediaSong = null; if (editing) tidyNow(); editing = !editing; renderAll(); });
 
 function closePop() { $("#pop").hidden = true; $("#aa").setAttribute("aria-expanded", "false"); }
 $("#aa").addEventListener("click", e => { e.stopPropagation(); const o = $("#pop").hidden; $("#pop").hidden = !o; $("#aa").setAttribute("aria-expanded", String(o)); });
@@ -2272,7 +2282,7 @@ $("#head").addEventListener("click", e => {
     const t = ytOpen === `${g.id}|p` && auSrc === audioSrc(g) ? songMarks(g)[i] : null;
     if (t != null) { au.currentTime = t; if (loopSec != null) loopSec = i; syncPlayer(); }
   } else if (e.target.closest("#lyr-btn")) {
-    if (lyrLocked(g)) askPassword("lyrics"); else setLyrics(!prefs.lyrics);
+    setLyrics(!prefs.lyrics);
   } else if (e.target.closest("#bpm")) {
     pulsing = !pulsing; renderHead();
   } else if (e.target.id === "apply-key") {
@@ -2584,45 +2594,32 @@ const publicCopy = d => ({ ...d, sets: d.sets.map(st => ({ ...st, songs: st.song
 
 function renderAcct() {
   const box = $("#acct"); if (!box) return;
-  box.innerHTML = CLOUD && editor ? `<h3>Editing</h3><p class="note">Editing is unlocked on this device until you close the tab.</p><button class="linkish" id="lock">Lock editing</button>` : "";
+  box.innerHTML = "";
 }
 const sess = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
-const TRIES = 5, LOCK_MIN = 5;
-let tries = 0, pwFor = "edit";
-function askPassword(why = "edit") {
-  pwFor = why;
-  $("#pw-t").textContent = why === "lyrics" ? "Team password" : "Editor password";
-  $("#pw-dlg .help").textContent = why === "lyrics" ? "Lyrics are only for the team. Enter the team password to show them on this device." : "Enter the team's editor password to change the setlist.";
-  $("#pw-yes").textContent = why === "lyrics" ? "Show lyrics" : "Unlock editing";
-  const until = +store.get("dn-pw-lock") || 0;
-  if (until > Date.now()) { toast(`Too many wrong tries. Try again in ${Math.ceil((until - Date.now()) / 60000)} min.`); return; }
-  tries = 0; $("#pw-in").value = ""; $("#pw-in").setAttribute("aria-invalid", "false"); $("#pw-err").textContent = "";
-  $("#pw-dlg").showModal(); $("#pw-in").focus();
+
+function askPassword() {
+  $("#pw-err").textContent = "";
+  $("#pw-dlg").showModal(); $("#pw-yes").focus();
 }
 $("#pw-no").addEventListener("click", () => { pendingAdd = null; $("#pw-dlg").close(); });
+$("#pw-dlg").addEventListener("click", e => { if (e.target === $("#pw-dlg")) { pendingAdd = null; $("#pw-dlg").close(); } });   // tap outside to cancel
 $("#pw-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const p = $("#pw-in").value; if (!p) return;
-  const b = $("#pw-yes"); b.disabled = true; b.textContent = "Checking…";
-  let r = null;
-  try { const res = await CLOUD.rpc("editor_load", { p_pass: p }); if (res.error) throw res.error; r = res.data; } catch (x) { r = { error: "network" }; }
-  b.disabled = false; b.textContent = pwFor === "lyrics" ? "Show lyrics" : "Unlock editing";
-  if (r?.ok) {
-    pass = p; sess.set("dn-pass", p); editor = true; tries = 0;
-    document.documentElement.classList.add("can-edit");
-    applyFull(r); $("#pw-dlg").close();
-    if (pwFor === "lyrics") { prefs.lyrics = true; savePrefs(); renderAcct(); renderAll(); toast("Lyrics shown"); return; }
-    editing = true; renderAcct(); renderAll();
-    const fixed = renameAll();
-    toast(fixed ? `Editing unlocked. ${fixed} song address${fixed > 1 ? "es" : ""} updated to match the title. Tap Save to keep ${fixed > 1 ? "them" : "it"}.` : "Editing unlocked");
-    if (pendingAdd) goAdd(pendingAdd); return;
+  const b = $("#pw-yes");
+  if (!editor) {   // full setlist not loaded yet (slow connection): load it first
+    b.disabled = true; b.textContent = "Loading…";
+    let r = null;
+    try { const res = await CLOUD.rpc("editor_load", { p_pass: pass }); if (res.error) throw res.error; r = res.data; } catch (x) { r = null; }
+    b.disabled = false; b.textContent = "Turn on editing";
+    if (!r?.ok) { $("#pw-err").textContent = "Couldn't load the setlist. Check your connection and try again."; return; }
+    editor = true; document.documentElement.classList.add("can-edit"); applyFull(r);
   }
-  if (r?.error === "network") { $("#pw-err").textContent = "Couldn't check the password. Check your connection and try again."; return; }
-  if (r?.error === "locked") { $("#pw-dlg").close(); toast("Editing is locked for a few minutes after too many wrong tries."); return; }
-  tries++;
-  $("#pw-in").setAttribute("aria-invalid", "true"); $("#pw-in").select();
-  if (tries >= TRIES) { store.set("dn-pw-lock", Date.now() + LOCK_MIN * 60000); $("#pw-dlg").close(); toast(`Too many wrong tries. Try again in ${LOCK_MIN} minutes.`); return; }
-  $("#pw-err").textContent = `Wrong password. ${TRIES - tries} ${TRIES - tries === 1 ? "try" : "tries"} left.`;
+  $("#pw-dlg").close();
+  mediaSong = null; editing = true; renderAcct(); renderAll();
+  const fixed = renameAll();
+  toast(fixed ? `Editing on. ${fixed} song address${fixed > 1 ? "es" : ""} updated to match the title. Tap Save to keep ${fixed > 1 ? "them" : "it"}.` : "Editing on");
+  if (pendingAdd) goAdd(pendingAdd);
 });
 function applyFull(r) {
   if (!r?.data?.sets) return;
@@ -2632,7 +2629,7 @@ function applyFull(r) {
   { const f = find(cur); cur = f ? f.g.id : flat()[0]?.g.id ?? null; if (cur && location.hash.slice(1) !== cur) history.replaceState(null, "", "#" + cur); }
 }
 function lockEditing(msg) {
-  pass = null; sess.set("dn-pass", null); editor = false; editing = false;
+  editing = false;
   document.documentElement.classList.remove("can-edit");
   if (msg) toast(msg);
   cloudLoad();
@@ -2640,7 +2637,7 @@ function lockEditing(msg) {
 async function cloudLoad() {
   if (!CLOUD) return;
   try {
-    pass = pass || sess.get("dn-pass");
+    pass = "open";
     if (pass) {
       const { data: r, error } = await CLOUD.rpc("editor_load", { p_pass: pass });
       if (!error && r?.ok) { editor = true; applyFull(r); }
