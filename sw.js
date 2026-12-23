@@ -1,5 +1,5 @@
 // Draw Near setlist: offline support. Built by build-pages.py.
-const CACHE = "dn-f780ab1788", RUNTIME = "dn-runtime";
+const CACHE = "dn-b302978c12", RUNTIME = "dn-runtime";
 const SHELL = ["./", "poster.jpg", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon.png", "vendor/soundtouch-processor.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

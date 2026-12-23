@@ -190,10 +190,10 @@ body.has-save{padding-bottom:96px}
 .cell.split .ann{align-self:center;white-space:nowrap}
 .ann{color:var(--mute);font-weight:600;font-size:.68em;font-stretch:100%}
 .bad{text-decoration:underline wavy #e0a000;text-underline-offset:4px}
-.lyr{display:flex;flex-wrap:wrap;row-gap:4px;font-size:calc(var(--cs) * .8)}
+.lyr{display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:4px;font-size:calc(var(--cs) * .8)}
 .lyr+.lyr{margin-top:8px}
 .lw{display:inline-flex;flex-direction:column;white-space:pre}
-.lw i{font-style:normal;font-weight:750;font-stretch:82%;color:var(--or);min-height:1.2em;padding-right:.4em}
+.lw i{display:block;font-style:normal;font-weight:750;font-stretch:82%;color:var(--or);height:1.35em;line-height:1.35em;white-space:nowrap;padding-right:.4em}
 .empty{color:var(--mute);margin-top:18px}
 .pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
 .pager a{display:block;padding:12px 16px;border-radius:12px;background:var(--cell);color:var(--ink);text-decoration:none;min-height:60px}
@@ -1329,7 +1329,7 @@ function renderChart() {
         const m = /^\[([^\]]+)\](.*)$/.exec(p);
         if (!m) return `<span class="lw"><i></i>${esc(p)}</span>`;
         const o = chordOut(m[1], kNow, sh, nns);
-        return `<span class="lw"><i${o == null && editing ? ' class="bad"' : ""}>${o == null ? esc(m[1]) : sup(o)}</i>${esc(m[2] || " ")}</span>`;
+        return `<span class="lw"><i${o == null && editing ? ' class="bad"' : ""}>${o == null ? esc(m[1]) : sup(o)}</i>${(m[2] || "").trim() ? esc(m[2]) : "&nbsp;".repeat(Math.max(1, (m[2] || "").length))}</span>`;
       }).join("")}</div>`;
     }
     return bar((l.includes("|") ? l.split("|") : l.split(/\s+/)).map(b => b.trim()).filter(Boolean));
